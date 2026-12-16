@@ -2,6 +2,9 @@ package dev.fingertip.service
 
 import android.app.AlertDialog
 import android.app.Application
+import android.graphics.Bitmap
+import android.graphics.Canvas
+import android.graphics.Color
 import android.os.Looper
 import android.app.KeyguardManager
 import android.text.InputType
@@ -33,11 +36,13 @@ import org.robolectric.Robolectric
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
 
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [36], application = Application::class)
 class PhonePrivacyTest {
     @OptIn(kotlinx.coroutines.ExperimentalCoroutinesApi::class)
+    @GraphicsMode(GraphicsMode.Mode.NATIVE)
     @Test
     fun glowFollowsControlAndNeverTakesFocusOrTouch() = runTest {
         val service = Robolectric.buildService(AgentService::class.java).create().get()
@@ -50,13 +55,24 @@ class PhonePrivacyTest {
         try {
             runCurrent()
             val view = edges().single()
+            fun edgeColor(): Int {
+                val image = Bitmap.createBitmap(360, 720, Bitmap.Config.ARGB_8888)
+                view.layout(0, 0, image.width, image.height)
+                view.draw(Canvas(image))
+                assertEquals(Color.TRANSPARENT, image.getPixel(image.width / 2, image.height / 2))
+                return image.getPixel(image.width - 1, image.height / 2)
+            }
             val params = view.layoutParams as LayoutParams
             assertTrue(params.flags and LayoutParams.FLAG_NOT_TOUCHABLE != 0)
             assertTrue(params.flags and LayoutParams.FLAG_NOT_FOCUSABLE != 0)
             assertFalse(view.awaitingApproval)
+            val green = edgeColor()
+            assertTrue(Color.green(green) > Color.red(green))
             review.value = true
             runCurrent()
             assertTrue(edges().single().awaitingApproval)
+            val amber = edgeColor()
+            assertTrue(Color.red(amber) > Color.green(amber))
             AgentState.control.setPaused(true)
             runCurrent()
             shadowOf(Looper.getMainLooper()).idleFor(java.time.Duration.ofSeconds(1))
