@@ -2,7 +2,8 @@
 import { createInterface } from "node:readline/promises";
 import { Writable } from "node:stream";
 import { discover, pair, savePhone, tailAddress } from "./pairing.mjs";
-import { connection, invoke, relay } from "./stdio.mjs";
+import { connection } from "./transport.mjs";
+import { commandFor, invoke } from "./rpc.mjs";
 
 async function pairPhone() {
   if (process.argv.length !== 3 || process.argv[2] !== "pair" || !process.stdin.isTTY || !process.stdout.isTTY) {
@@ -34,15 +35,19 @@ async function pairPhone() {
     console.log();
     const record = await pair(phone, code);
     savePhone(record);
-    console.log("Paired with " + phone.name + ". Run fingertip call phone_status or restart your MCP client.");
+    console.log("Paired with " + phone.name + ". Run fingertip status or restart your MCP client.");
   } finally {
     rl.close();
   }
 }
 const usage = `Usage:
   fingertip pair
-  fingertip tools
-  fingertip call <tool> [json-object | -]
+  fingertip status | tools | apps | release
+  fingertip tree [--bounds]
+  fingertip tap --id <node> | tap --text <label>
+  fingertip scroll <up|down|left|right>
+  fingertip back | home
+  fingertip call <method> [json-object | -]
   fingertip mcp
 
 Use - to read a JSON object from stdin. Never send secrets or pairing codes as arguments.`;
@@ -67,28 +72,28 @@ const [command, ...params] = process.argv.slice(2);
 async function main() {
   if (!command || command === "--help" || command === "-h") return console.log(usage);
   if (command === "pair") return pairPhone();
-  if (command === "mcp" && !params.length) return relay(connection(process.env), process.stdin, process.stdout);
-  const list = command === "tools" && !params.length;
-  if (!list && (command !== "call" || params.length < 1 || params.length > 2 || !params[0])) {
+  if (command === "mcp" && !params.length) {
+    const { relay } = await import("./stdio.mjs");
+    return relay(connection(process.env), process.stdin, process.stdout);
+  }
+  let request;
+  try {
+    request = commandFor(command, params);
+    if (command === "call") request.args = await readArgs(params[1]);
+  } catch {
     console.error(usage);
     process.exitCode = 2;
     return;
   }
-  let args;
-  try {
-    args = await readArgs(params[1]);
-  } catch {
-    console.error("Expected one JSON object of at most 64000 bytes.");
-    process.exitCode = 2;
-    return;
-  }
-  const reply = await invoke(connection(process.env), params[0], args);
+  const reply = await invoke(connection(process.env), request.method, request.args);
   console.log(JSON.stringify(reply.error ?? reply.result, null, 2));
-  if (reply.error || reply.result.isError) process.exitCode = 1;
+  if (reply.error) process.exitCode = 1;
 }
 
-main().catch(() => {
-  console.error(command === "pair"
+main().catch(error => {
+  if (error.cause === "rpc-unavailable") {
+    console.error("The phone has no /rpc endpoint. Update Fingertip on Android to 1.2 or later.");
+  } else console.error(command === "pair"
     ? "Pairing failed. Check Tailscale, the selected phone and the code in Fingertip."
     : "Check Tailscale, paired access or your manual token. Check the phone before repeating an action.");
   process.exitCode = 1;

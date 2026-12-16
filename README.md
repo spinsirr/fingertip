@@ -10,7 +10,7 @@
 
 Fingertip lets an MCP client read and interact with real Android apps. You choose the apps on your phone. The assistant can open them, read visible labels, tap controls, scroll and enter text. No USB debugging is required.
 
-**Android hosts the MCP server.** A desktop client can connect over Tailscale using Streamable HTTP. For clients that require stdio, an [optional desktop adapter](desktop/README.md) forwards the same requests. No Mac background service is required. This beta is available from source and has not been published in the OpenAI Plugin Directory.
+**Android hosts the tools.** The CLI calls `/rpc` over Tailscale. MCP clients use the same tools through the Streamable HTTP adapter at `/mcp`. Both paths share phone permissions and authentication. For clients that require stdio, an [optional desktop adapter](desktop/README.md) forwards the same requests. No Mac background service is required. This beta is available from source and has not been published in the OpenAI Plugin Directory.
 
 ## What the phone shares
 
@@ -43,20 +43,22 @@ Transfer `app/build/outputs/apk/debug/app-debug.apk` to your phone and install i
 2. Enable Fingertip in Android Accessibility. In **⋮ → App access**, choose a non-sensitive test app.
 3. Run `npm ci --prefix desktop` once from the repository root. On the phone, tap **Direct MCP → Pair a computer** and keep the dialog open.
 4. In your own terminal, run `node desktop/plugin/cli.mjs pair` or `fingertip pair` if installed. Select the Android device (tap **Show phone address** to check the address) and type the six digits. The code lasts two minutes and allows three attempts. Never send it in chat.
-5. Configure your stdio MCP client with command `node` and a single argument, the absolute path to `desktop/plugin/stdio.mjs`. The plugin includes this configuration. Restart the client.
+5. Skip this step for CLI-only use. Configure your stdio MCP client with command `node` and a single argument, the absolute path to `desktop/plugin/stdio.mjs`. The plugin includes this configuration. Restart the client.
 
 Discovery lists online Android devices reported by Tailscale. You can enter the phone address manually if it is missing. For native HTTP clients, use [one-hour manual access](desktop/README.md#manual-access).
 
 ### 3. Try a read-only task
 
-After pairing, you can [call the phone directly](desktop/README.md#direct-cli-calls) without starting an AI client.
+After pairing, you can [call the phone directly](desktop/README.md#direct-cli-calls) over JSON-RPC. CLI 0.4 requires Fingertip 1.2 or later on Android.
 
 ```sh
 node desktop/plugin/cli.mjs tools
-node desktop/plugin/cli.mjs call phone_status
+node desktop/plugin/cli.mjs status
+node desktop/plugin/cli.mjs tree
+node desktop/plugin/cli.mjs release
 ```
 
-With the installed CLI, use `fingertip tools` and `fingertip call phone_status`. Unlock your phone and ask your assistant:
+With the installed CLI, use `fingertip tree` to read the screen. Run `fingertip release` or wait 30 seconds before switching to MCP. Unlock your phone and ask your assistant
 
 > Which apps have I shared with Fingertip? Don’t open any of them.
 

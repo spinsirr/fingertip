@@ -1,7 +1,7 @@
 {
   "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
   "name": "fingertip",
-  "version": "0.3.0",
+  "version": "0.4.0",
   "description": "Read and operate selected Android apps from a trusted computer.",
   "author": { "name": "spinsirr", "url": "https://github.com/spinsirr" },
   "homepage": "https://github.com/spinsirr/fingertip",

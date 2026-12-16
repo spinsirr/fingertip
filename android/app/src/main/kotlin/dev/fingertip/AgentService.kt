@@ -14,6 +14,7 @@ import dev.fingertip.data.Problem
 import dev.fingertip.data.Protocol
 import dev.fingertip.data.ProtocolException
 import dev.fingertip.mcp.DirectMcp
+import dev.fingertip.mcp.PhoneRpc
 import dev.fingertip.service.BlockedAppException
 import dev.fingertip.service.CommandException
 import dev.fingertip.service.CommandRunner
@@ -62,7 +63,7 @@ class AgentService : AccessibilityService() {
     }
 
     private suspend fun dispatch(controller: String, name: String, args: JSONObject): JSONObject {
-        val client = "Direct MCP"
+        val client = if (controller.substringAfterLast(':') == PhoneRpc.CONTROLLER) "Direct RPC" else "Direct MCP"
         val receivedAt = System.currentTimeMillis()
         val kind = ActionKind.of(name)
         val access = AgentState.control.begin(controller) { newController ->
@@ -73,7 +74,7 @@ class AgentService : AccessibilityService() {
         }
         try {
             return when (access) {
-                Access.Invalid -> Protocol.errorResult(ErrorCode.BAD_ARGS, "Missing MCP session.")
+                Access.Invalid -> Protocol.errorResult(ErrorCode.BAD_ARGS, "Missing controller.")
                 Access.Busy -> Protocol.errorResult(ErrorCode.BUSY, "Another agent controls this phone.")
                 Access.Paused -> {
                     AgentState.addAction(Action(atMillis = receivedAt, kind = kind, description = PAUSED_ERROR, problem = Problem.Blocked, agent = client))

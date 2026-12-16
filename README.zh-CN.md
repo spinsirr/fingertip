@@ -10,7 +10,7 @@
 
 Fingertip 让支持 MCP 的 AI 助手直接操作 Android 真机。你在手机上选择允许访问的应用，助手就能打开这些应用、读取可见文字、点击、滚动和输入。无需开启 USB 调试。
 
-**MCP 服务直接运行在 Android 手机上。** 电脑端支持 Streamable HTTP 的客户端可以通过 Tailscale 直连。需要 stdio 时，可使用[桌面转发程序](desktop/README.md)。无需安装 Mac 后台服务。当前测试版从源码构建，尚未在 OpenAI 插件目录上架。
+**工具直接运行在 Android 手机上。** CLI 通过 Tailscale 调用 `/rpc`，MCP 客户端通过 `/mcp` 访问同一套工具。两种入口共用配对记录和应用权限。需要 stdio 时，可使用[桌面转发程序](desktop/README.md)。无需安装 Mac 后台服务。当前测试版从源码构建，尚未在 OpenAI 插件目录上架。
 
 ## 手机上能控制什么
 
@@ -43,20 +43,22 @@ cd fingertip/android
 2. 为 Fingertip 开启 Android 无障碍服务。打开 **⋮ → App access**，先授权一个不含敏感信息的测试应用。
 3. 在仓库根目录运行一次 `npm ci --prefix desktop`。在手机上点 **Direct MCP → Pair a computer**，保持弹窗打开。
 4. 在自己电脑的终端运行 `node desktop/plugin/cli.mjs pair`（已安装命令时可用 `fingertip pair`）。选择在线 Android 设备，多台时点 **Show phone address** 核对地址，输入六位配对码。配对码两分钟有效，最多尝试三次。不要把配对码发给助手。
-5. 给 MCP 客户端添加 stdio 服务，命令为 `node`，唯一参数为 `desktop/plugin/stdio.mjs` 的绝对路径。使用插件时已包含此配置。重启客户端。
+5. 只用 CLI 可以跳过这一步。给 MCP 客户端添加 stdio 服务，命令为 `node`，唯一参数为 `desktop/plugin/stdio.mjs` 的绝对路径。使用插件时已包含此配置。重启客户端。
 
 自动发现只看 Tailscale 标记为在线的 Android 设备。没有列出时可以手动输入手机地址。使用原生 HTTP 客户端时，可改用[一小时手动授权](desktop/README.md#manual-access)。
 
 ### 3. 先试一次只读任务
 
-配好后可以直接从终端调用手机上的 MCP，无需启动 AI 客户端。
+配好后可以直接从终端用 JSON-RPC 检查连接和读取界面。CLI 0.4 需要 Android 端 1.2 或更高版本。
 
 ```sh
 node desktop/plugin/cli.mjs tools
-node desktop/plugin/cli.mjs call phone_status
+node desktop/plugin/cli.mjs status
+node desktop/plugin/cli.mjs tree
+node desktop/plugin/cli.mjs release
 ```
 
-已安装 CLI 时可直接用 [`fingertip tools` 和 `fingertip call phone_status`](desktop/README.md#direct-cli-calls)。保持手机解锁，对助手说
+已安装 CLI 时可以用 [`fingertip tree`](desktop/README.md#direct-cli-calls) 读取界面。切换到 MCP 时，用 `fingertip release` 交还控制权，或等待 30 秒。保持手机解锁，对助手说
 
 > 「我给 Fingertip 开放了哪些应用？只列出名称，不要打开。」
 
