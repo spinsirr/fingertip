@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The tap logo of ic_launcher_monochrome, cut to its own bounds for 24dp system icons. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="71"
+    android:viewportHeight="71">
+    <group
+        android:translateX="-21"
+        android:translateY="-8">
+        <path
+            android:fillColor="#FFFFFF"
+            android:pathData="M40,47a13,13 0,1 0,0 26a13,13 0,1 0,0 -26z" />
+        <path
+            android:pathData="M40,33A27,27 0,0 1,67 60"
+            android:strokeWidth="6"
+            android:strokeColor="#FFFFFF"
+            android:strokeLineCap="round" />
+        <path
+            android:pathData="M40,17A43,43 0,0 1,83 60"
+            android:strokeWidth="6"
+            android:strokeColor="#FFFFFF"
+            android:strokeLineCap="round" />
+    </group>
+</vector>

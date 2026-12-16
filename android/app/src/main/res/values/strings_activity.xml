@@ -1,0 +1,49 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="activity_title">Recent activity</string>
+    <string name="activity_see_all">See all ›</string>
+    <string name="activity_screen_reads">Screen reads</string>
+    <string name="activity_screenshots">Screenshots</string>
+    <string name="activity_app_lists">App lists</string>
+    <string name="activity_clear">Clear</string>
+    <string name="activity_clear_title">Clear activity?</string>
+    <string name="activity_clear_text">This removes the list of what agents did on this phone. You can\'t undo it.</string>
+    <string name="activity_cancel">Cancel</string>
+    <string name="activity_kept">Kept on this phone for 7 days</string>
+    <string name="activity_filter_empty">Nothing of this kind in the last 7 days</string>
+    <string name="activity_filter_all">All</string>
+    <string name="activity_filter_recent">Recent</string>
+    <string name="activity_filter_changes">Changes</string>
+    <string name="activity_filter_screen_views">Screen views</string>
+    <string name="activity_filter_problems">Problems</string>
+    <string name="activity_agent_unknown">Agent</string>
+    <string name="activity_app_unknown">Unknown app</string>
+    <string name="activity_time_range">%1$s – %2$s</string>
+    <string name="activity_yesterday">Yesterday %1$s</string>
+    <string name="activity_time_days">%1$d d</string>
+    <string name="activity_separator">" · "</string>
+    <string name="activity_reason_paused">Control was paused</string>
+    <string name="activity_blocked">%1$s blocked</string>
+    <string name="activity_blocked_attempts">Blocked %1$d attempts</string>
+    <string name="activity_failed">%1$s didn\'t work</string>
+
+    <string name="activity_kind_tap">Tap</string>
+    <string name="activity_kind_swipe">Swipe</string>
+    <string name="activity_kind_scroll">Scroll</string>
+    <string name="activity_kind_type">Typing</string>
+    <string name="activity_kind_key">Key press</string>
+    <string name="activity_kind_launch">Opening an app</string>
+    <string name="activity_kind_read_screen">Screen read</string>
+    <string name="activity_kind_screenshot">Screenshot</string>
+    <string name="activity_kind_list_apps">App list</string>
+    <string name="activity_kind_other">Command</string>
+
+    <plurals name="activity_actions">
+        <item quantity="one">%d action</item>
+        <item quantity="other">%d actions</item>
+    </plurals>
+    <plurals name="activity_problems">
+        <item quantity="one">%d problem</item>
+        <item quantity="other">%d problems</item>
+    </plurals>
+</resources>

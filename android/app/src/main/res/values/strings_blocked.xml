@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="menu_blocked_apps">App access</string>
+    <string name="blocked_back">‹ App access</string>
+    <string name="blocked_back_description">Back</string>
+    <string name="blocked_intro">Choose which apps all paired computers can read and control. Your agent may share screen content with its AI provider.</string>
+    <string name="blocked_section_blocked">Off</string>
+    <string name="blocked_section_other">Allowed</string>
+    <string name="blocked_footer">Disabled switches protect Fingertip, system controls and known banking and payment apps.</string>
+
+    <string name="activity_kept_out">Kept the agent out</string>
+    <string name="activity_reason_blocked_app">%1$s is blocked</string>
+    <string name="lock_notifications">Lock screen notifications</string>
+    <string name="lock_notifications_detail">Share visible previews from allowed apps. Time and battery are always readable while connected and active.</string>
+</resources>

@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="tile_on">On · tap to pause</string>
+    <string name="tile_paused">Paused · tap to resume</string>
+    <string name="tile_not_paired">Not paired</string>
+    <string name="tile_service_off">Screen control off</string>
+
+    <string name="working_channel">Agent at work</string>
+    <string name="working_channel_description">Shows which agent is using this phone, while it works.</string>
+    <string name="working_title">%1$s is using this phone</string>
+    <string name="working_text">Last: %1$s in %2$s</string>
+    <string name="working_pause">Pause</string>
+    <string name="working_open">Open</string>
+</resources>

@@ -1,0 +1,55 @@
+package dev.fingertip.service
+
+import android.accessibilityservice.AccessibilityService
+import android.app.AlertDialog
+import android.app.KeyguardManager
+import android.graphics.Bitmap
+import android.view.WindowManager
+import android.widget.ImageView
+import dev.fingertip.R
+import dev.fingertip.data.AgentState
+import dev.fingertip.data.ErrorCode
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.withTimeoutOrNull
+
+/** One local decision per request. The runner rejects all incoming commands until this returns. */
+internal class PhoneApproval(private val service: AccessibilityService) {
+    suspend fun request(app: String, action: String, image: Bitmap? = null) {
+        val answer = CompletableDeferred<Boolean>()
+        val prompt = AlertDialog.Builder(service, android.R.style.Theme_Material_Light_Dialog_Alert)
+            .setTitle(R.string.review_title)
+            .setMessage(service.getString(R.string.review_message, app, action))
+            .setNegativeButton(R.string.review_deny) { _, _ -> answer.complete(false) }
+            .setPositiveButton(R.string.review_allow) { _, _ -> answer.complete(true) }
+            .setOnCancelListener { answer.complete(false) }
+        if (image != null) {
+            prompt.setView(ImageView(service).apply {
+                adjustViewBounds = true
+                maxHeight = service.resources.displayMetrics.heightPixels / 2
+                setImageBitmap(image)
+            })
+        }
+        val dialog = prompt.create()
+        val window = checkNotNull(dialog.window)
+        window.setType(WindowManager.LayoutParams.TYPE_ACCESSIBILITY_OVERLAY)
+        window.addFlags(WindowManager.LayoutParams.FLAG_SECURE)
+        val keyguard = service.getSystemService(KeyguardManager::class.java)
+        val approved = try {
+            dialog.show()
+            dialog.getButton(AlertDialog.BUTTON_POSITIVE).filterTouchesWhenObscured = true
+            withTimeoutOrNull(10_000) {
+                while (!answer.isCompleted) {
+                    if (keyguard.isKeyguardLocked || AgentState.control.working.value == null) return@withTimeoutOrNull false
+                    delay(100)
+                }
+                answer.await()
+            }
+        } finally {
+            dialog.dismiss()
+        }
+        if (approved != true) throw CommandException(ErrorCode.DECLINED, "No approval was given on the phone.")
+        // Let the original app regain focus. The caller must revalidate its window and target.
+        delay(150)
+    }
+}
