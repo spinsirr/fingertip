@@ -69,7 +69,7 @@ class PhonePrivacyTest {
         val service = Robolectric.buildService(AgentService::class.java).create().get()
         shadowOf(service.getSystemService(KeyguardManager::class.java)).setKeyguardLocked(false)
         val review = PhoneApproval(service)
-        AgentState.control.begin("test", "test") { Action(atMillis = 1, kind = ActionKind.Tap, description = "Tap") }
+        AgentState.control.begin("test") { Action(atMillis = 1, kind = ActionKind.Tap, description = "Tap") }
         try {
             fun ask() = async(start = CoroutineStart.UNDISPATCHED) {
                 runCatching { review.request("example.notes", "Delete note") }
@@ -91,7 +91,7 @@ class PhonePrivacyTest {
             assertFalse(ShadowAlertDialog.getLatestAlertDialog().isShowing)
         } finally {
             AgentState.control.finish()
-            AgentState.control.disconnected("test")
+            AgentState.control.disconnected()
         }
     }
 

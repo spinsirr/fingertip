@@ -11,7 +11,6 @@ import androidx.activity.ComponentActivity
 import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
-import androidx.activity.result.ActivityResultLauncher
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.viewModels
 import androidx.compose.material3.MaterialTheme
@@ -19,8 +18,6 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
-import com.journeyapps.barcodescanner.ScanContract
-import com.journeyapps.barcodescanner.ScanOptions
 import dev.fingertip.AgentService
 import dev.fingertip.R
 import kotlinx.coroutines.Dispatchers
@@ -30,7 +27,6 @@ import kotlinx.coroutines.withContext
 /** The view: it draws [MainViewModel.uiState] and opens other apps' screens, which only an Activity can do. */
 class MainActivity : ComponentActivity() {
     private val viewModel: MainViewModel by viewModels()
-    private lateinit var scanner: ActivityResultLauncher<ScanOptions>
 
     override fun onCreate(savedInstanceState: Bundle?) {
         // Every state draws a dark background behind the system bars, so their icons are always light.
@@ -39,9 +35,6 @@ class MainActivity : ComponentActivity() {
             navigationBarStyle = SystemBarStyle.dark(android.graphics.Color.TRANSPARENT),
         )
         super.onCreate(savedInstanceState)
-        scanner = registerForActivityResult(ScanContract()) { result ->
-            result.contents?.let(viewModel::onScanned) // Null when the user closed the scanner.
-        }
         // Either answer is final: the notification checks the permission each time it shows.
         val notificationAsk = registerForActivityResult(ActivityResultContracts.RequestPermission()) {}
         // Keep the launch screen until the app knows which screen to show.
@@ -65,14 +58,12 @@ class MainActivity : ComponentActivity() {
                 MainScreen(
                     state = state,
                     onOpenTailscale = ::openTailscale,
-                    onScan = ::scan,
                     onOpenAccessibility = ::openAccessibility,
                     onOpenAppInfo = {
                         startActivity(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.fromParts("package", packageName, null)))
                     },
                     onOpenKeepRunning = { openKeepRunning(state.device.ignoringBattery) },
                     onPause = viewModel::setPaused,
-                    onUnpair = viewModel::unpair,
                     onActivityFilter = viewModel::setActivityFilter,
                     onClearActivity = viewModel::clearActivity,
                 )
@@ -96,18 +87,6 @@ class MainActivity : ComponentActivity() {
         }
     }
 
-    private fun scan() {
-        viewModel.startScan()
-        scanner.launch(
-            ScanOptions()
-                .setDesiredBarcodeFormats(ScanOptions.QR_CODE)
-                .setPrompt(getString(R.string.scan_prompt))
-                .setBeepEnabled(false)
-                .setOrientationLocked(false),
-        )
-    }
-
-    // Stock Settings scrolls to and highlights the entry named by these extras; other builds, such as HyperOS, ignore them.
     private fun openAccessibility() {
         android.app.AlertDialog.Builder(this)
             .setTitle(R.string.privacy_title)

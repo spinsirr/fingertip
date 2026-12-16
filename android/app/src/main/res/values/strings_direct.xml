@@ -1,0 +1,15 @@
+<resources>
+    <string name="direct_title">Direct MCP · Beta</string>
+    <string name="direct_intro">Use the Tailscale address of a computer you trust. You can stop access at any time.</string>
+    <string name="direct_need_service">Connect Tailscale and enable Accessibility first.</string>
+    <string name="direct_failure">Direct access stopped. Check your Tailscale connection, MagicDNS, computer address and port 8766.</string>
+    <string name="direct_setup">Set up direct access</string>
+    <string name="direct_on">Enabled for %1$s. Access expires one hour after starting.</string>
+    <string name="direct_show">Show connection details</string>
+    <string name="direct_stop">Stop and revoke token</string>
+    <string name="direct_consent">Enter the Tailscale IPv4 of your trusted computer (100.x.x.x). For one hour, anyone on that computer with the token can read and operate allowed apps and request the lock screen summary. Your agent may send results to its AI provider. Check App access before sharing the token.</string>
+    <string name="direct_peer">Computer Tailscale IPv4</string>
+    <string name="direct_start">Enable for 1 hour</string>
+    <string name="direct_help">Use this Streamable HTTP URL and bearer token in your client settings. Keep the token out of chat and logs. Stopping direct access revokes it.</string>
+    <string name="direct_peer_label">Direct MCP · %1$s</string>
+</resources>

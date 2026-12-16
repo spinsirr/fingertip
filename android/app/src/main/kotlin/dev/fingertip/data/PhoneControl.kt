@@ -16,7 +16,7 @@ internal class PhoneControl(private val scope: CoroutineScope, private val clock
         data object Paused : Access
         data object Invalid : Access
     }
-    data class Working(val url: String, val controller: String, val action: Action, val expiresAt: Long? = null)
+    data class Working(val controller: String, val action: Action, val expiresAt: Long? = null)
 
     private val _paused = MutableStateFlow(false)
     val paused = _paused.asStateFlow()
@@ -30,7 +30,7 @@ internal class PhoneControl(private val scope: CoroutineScope, private val clock
         _paused.value = paused
     }
 
-    fun begin(url: String, controller: String?, describe: (newController: Boolean) -> Action): Access {
+    fun begin(controller: String?, describe: (newController: Boolean) -> Action): Access {
         if (controller.isNullOrBlank()) return Access.Invalid
         if (paused.value) return Access.Paused
         // Android can defer the timer while the phone sleeps.
@@ -38,11 +38,11 @@ internal class PhoneControl(private val scope: CoroutineScope, private val clock
         if (deadline != null && clock() >= deadline) release()
         val owner = working.value
         if (owner == null && running > 0) return Access.Busy
-        if (owner != null && (owner.url != url || owner.controller != controller)) return Access.Busy
+        if (owner != null && owner.controller != controller) return Access.Busy
         val action = describe(owner == null)
         expiry?.cancel()
         running++
-        _working.value = Working(url, controller, action)
+        _working.value = Working(controller, action)
         return Access.Granted(action)
     }
 
@@ -57,9 +57,7 @@ internal class PhoneControl(private val scope: CoroutineScope, private val clock
         }
     }
 
-    fun disconnected(url: String) {
-        if (working.value?.url == url) release()
-    }
+    fun disconnected() = release()
 
     private fun release() {
         expiry?.cancel()

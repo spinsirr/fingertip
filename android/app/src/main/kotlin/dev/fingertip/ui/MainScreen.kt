@@ -67,21 +67,14 @@ import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import dev.chrisbanes.haze.HazeState
 import dev.fingertip.R
-import dev.fingertip.data.ConnectionStatus
-import dev.fingertip.data.PairingFailure
-import dev.fingertip.data.PairingStatus
 import dev.fingertip.ui.components.ActionButton
-import dev.fingertip.ui.components.AttentionColors
-import dev.fingertip.ui.components.ConfirmationDialog
 import dev.fingertip.ui.components.ConnectedColors
 import dev.fingertip.ui.components.GlassBackdrop
 import dev.fingertip.ui.components.GlassCard
-import dev.fingertip.ui.components.GlassText
 import dev.fingertip.ui.components.Palette
 import dev.fingertip.ui.components.PausedColors
 import dev.fingertip.ui.components.SetupColors
 import dev.fingertip.ui.components.StepRow
-import dev.fingertip.ui.components.WaitingColors
 import dev.fingertip.ui.components.fadingVerticalScroll
 import dev.fingertip.ui.components.glass
 
@@ -89,29 +82,25 @@ import dev.fingertip.ui.components.glass
 fun MainScreen(
     state: MainUiState,
     onOpenTailscale: () -> Unit,
-    onScan: () -> Unit,
     onOpenAccessibility: () -> Unit,
     onOpenAppInfo: () -> Unit,
     onOpenKeepRunning: () -> Unit,
     onPause: (Boolean) -> Unit,
-    onUnpair: (String) -> Unit,
     onActivityFilter: (ActivityFilter) -> Unit,
     onClearActivity: () -> Unit,
 ) {
     // Open menus and dialogs are view state, so they stay here and not in the ViewModel.
     var aboutOpen by rememberSaveable { mutableStateOf(false) }
     var menuOpen by rememberSaveable { mutableStateOf(false) }
+    var activityOpen by rememberSaveable { mutableStateOf(false) }
     var blockedOpen by rememberSaveable { mutableStateOf(false) }
 
     val tailscale = state.device.tailscale
     val ignoringBattery = state.device.ignoringBattery
-    val failure = state.failure
     val colors = when (state.screen) {
         Screen.Setup -> SetupColors
-        Screen.ServiceOff, Screen.Rejected -> AttentionColors
         Screen.Connected -> ConnectedColors
         Screen.Paused -> PausedColors
-        Screen.Waiting -> WaitingColors
     }
 
     GlassBackdrop(colors) { haze, palette ->
@@ -119,7 +108,7 @@ fun MainScreen(
         val content = screen.padding(horizontal = 16.dp)
         if (state.screen == Screen.Connected || state.screen == Screen.Paused) {
             ConnectedScreens(
-                haze, palette, state, screen, onPause, onScan, onUnpair, onActivityFilter, onClearActivity,
+                haze, palette, state, screen, onPause, onActivityFilter, onClearActivity,
                 onAbout = { aboutOpen = true },
             )
         } else Column(content) {
@@ -129,89 +118,36 @@ fun MainScreen(
                 verticalArrangement = Arrangement.spacedBy(14.dp),
             ) {
                 Spacer(Modifier.height(72.dp))
-                when (state.screen) {
-                    Screen.Setup -> {
-                        Hero(haze, palette, stringResource(R.string.setup_title), stringResource(R.string.setup_intro))
-                        if (failure != null && state.pairings.isEmpty()) GlassText(haze, palette, failureText(failure))
-                        GlassCard(haze, palette) {
-                            TailscaleStep(palette, 1, tailscale, onOpenTailscale)
-                            StepRow(
-                                palette, 2,
-                                title = stringResource(R.string.step_pair_title),
-                                subtitle = (state.pairingStatus as? PairingStatus.InProgress)
-                                    ?.let { stringResource(R.string.step_pair_in_progress, it.serverName) }
-                                    ?: stringResource(R.string.step_pair_subtitle),
-                                done = state.pairings.isNotEmpty(),
-                            ) { ActionButton(palette, stringResource(R.string.scan_code), onScan, enabled = !state.pairingNow) }
-                            StepRow(
-                                palette, 3,
-                                title = stringResource(R.string.step_access_title),
-                                subtitle = stringResource(R.string.step_access_subtitle),
-                                done = state.serviceRunning,
-                            ) { ActionButton(palette, stringResource(R.string.open), onOpenAccessibility) }
-                            // Android 13+ greys out Accessibility for apps installed from a file until the user allows restricted settings.
-                            if (!state.serviceRunning && state.sideloaded) {
-                                Row(Modifier.fillMaxWidth().padding(start = 40.dp, bottom = 6.dp), verticalAlignment = Alignment.CenterVertically) {
-                                    Text(
-                                        stringResource(R.string.step_access_restricted),
-                                        color = palette.muted, fontSize = 13.sp, lineHeight = 18.sp,
-                                        modifier = Modifier.weight(1f),
-                                    )
-                                    Spacer(Modifier.width(8.dp))
-                                    ActionButton(palette, stringResource(R.string.app_info), onOpenAppInfo)
-                                }
-                            }
-                            StepRow(
-                                palette, 4,
-                                title = stringResource(R.string.step_keep_title),
-                                subtitle = stringResource(R.string.step_keep_subtitle),
-                                done = ignoringBattery,
-                            ) { ActionButton(palette, stringResource(R.string.open), onOpenKeepRunning) }
-                        }
-                    }
-                    Screen.ServiceOff -> Hero(
-                        haze, palette, stringResource(R.string.service_off_title), stringResource(R.string.service_off_text),
-                    )
-                    Screen.Rejected -> Hero(
-                        haze, palette,
-                        stringResource(R.string.rejected_title),
-                        stringResource(R.string.rejected_text),
-                    )
-                    Screen.Connected, Screen.Paused -> Unit
-                    Screen.Waiting -> {
-                        val computer = state.pairings.singleOrNull()?.serverName
-                        Hero(
-                            haze, palette,
-                            stringResource(if (computer == null) R.string.waiting_multiple else R.string.waiting_title),
-                            if (computer == null) stringResource(R.string.waiting_tailnet) else stringResource(R.string.step_pair_done, computer),
-                        )
-                        GlassCard(haze, palette) {
+                Hero(haze, palette, stringResource(R.string.setup_title), stringResource(R.string.setup_intro))
+                GlassCard(haze, palette) {
+                    TailscaleStep(palette, 1, tailscale, onOpenTailscale)
+                    StepRow(
+                        palette, 2,
+                        title = stringResource(R.string.step_access_title),
+                        subtitle = stringResource(R.string.step_access_subtitle),
+                        done = state.serviceRunning,
+                    ) { ActionButton(palette, stringResource(R.string.open), onOpenAccessibility) }
+                    // Android 13+ greys out Accessibility for apps installed from a file until the user allows restricted settings.
+                    if (!state.serviceRunning && state.sideloaded) {
+                        Row(Modifier.fillMaxWidth().padding(start = 40.dp, bottom = 6.dp), verticalAlignment = Alignment.CenterVertically) {
                             Text(
-                                if (computer == null) stringResource(R.string.waiting_reconnect) else stringResource(R.string.waiting_text, computer),
-                                color = palette.text, fontSize = 15.sp, lineHeight = 22.sp,
-                                modifier = Modifier.padding(vertical = 4.dp),
+                                stringResource(R.string.step_access_restricted),
+                                color = palette.muted, fontSize = 13.sp, lineHeight = 18.sp,
+                                modifier = Modifier.weight(1f),
                             )
-                            // A disconnected Tailscale is the most common reason the Mac cannot be reached.
-                            val tailscaleRow = tailscale != Tailscale.On
-                            if (tailscaleRow) TailscaleStep(palette, 1, tailscale, onOpenTailscale)
-                            if (!ignoringBattery) {
-                                StepRow(
-                                    palette, if (tailscaleRow) 2 else 1,
-                                    title = stringResource(R.string.step_keep_title),
-                                    subtitle = stringResource(R.string.step_keep_subtitle),
-                                    done = false,
-                                ) { ActionButton(palette, stringResource(R.string.open), onOpenKeepRunning) }
-                            }
+                            Spacer(Modifier.width(8.dp))
+                            ActionButton(palette, stringResource(R.string.app_info), onOpenAppInfo)
                         }
                     }
+                    StepRow(
+                        palette, 3,
+                        title = stringResource(R.string.step_keep_title),
+                        subtitle = stringResource(R.string.step_keep_subtitle),
+                        done = ignoringBattery,
+                    ) { ActionButton(palette, stringResource(R.string.open), onOpenKeepRunning) }
                 }
-                if (state.pairings.isNotEmpty()) Computers(haze, palette, state, onScan, onUnpair)
+                DirectMcpCard(haze, palette, state.serviceRunning)
                 Spacer(Modifier.height(8.dp))
-            }
-            when (state.screen) {
-                Screen.Setup, Screen.Waiting, Screen.Connected, Screen.Paused -> Unit
-                Screen.ServiceOff -> ActionButton(palette, stringResource(R.string.turn_on), onOpenAccessibility, wide = true)
-                Screen.Rejected -> ActionButton(palette, stringResource(R.string.scan_code), onScan, enabled = !state.pairingNow, wide = true)
             }
         }
         AnimatedVisibility(
@@ -223,10 +159,21 @@ fun MainScreen(
                 Box(content) { BlockedAppsScreen(background, tint, onClose = { blockedOpen = false }) }
             }
         }
+        AnimatedVisibility(activityOpen, enter = fadeIn(), exit = fadeOut()) {
+            BackHandler { activityOpen = false }
+            GlassBackdrop(colors) { background, tint ->
+                Column(content) {
+                    Box(Modifier.weight(1f)) {
+                        ActivityScreen(background, tint, state.activity, onActivityFilter, onClearActivity)
+                    }
+                    ActionButton(tint, stringResource(R.string.close), { activityOpen = false }, wide = true)
+                }
+            }
+        }
         AnimatedVisibility(menuOpen, enter = fadeIn(), exit = fadeOut()) {
             Menu(
                 haze, palette,
-                onBlockedApps = { blockedOpen = true }, onAbout = { aboutOpen = true }, onClose = { menuOpen = false },
+                onActivity = { activityOpen = true }, onBlockedApps = { blockedOpen = true }, onAbout = { aboutOpen = true }, onClose = { menuOpen = false },
             )
         }
         AnimatedVisibility(aboutOpen, enter = fadeIn(), exit = fadeOut()) {
@@ -249,8 +196,6 @@ private fun ConnectedScreens(
     state: MainUiState,
     modifier: Modifier,
     onPause: (Boolean) -> Unit,
-    onScan: () -> Unit,
-    onUnpair: (String) -> Unit,
     onActivityFilter: (ActivityFilter) -> Unit,
     onClearActivity: () -> Unit,
     onAbout: () -> Unit,
@@ -296,7 +241,7 @@ private fun ConnectedScreens(
                 Column(inset.fillMaxSize().fadingVerticalScroll()) {
                     PageTitle(palette, stringResource(R.string.settings))
                     Spacer(Modifier.height(8.dp))
-                    Computers(haze, palette, state, onScan, onUnpair)
+                    DirectMcpCard(haze, palette, state.serviceRunning)
                     Spacer(Modifier.height(12.dp))
                     GlassCard(haze, palette) { SettingsRow(palette, stringResource(R.string.about_fingertip), onAbout) }
                 }
@@ -336,60 +281,6 @@ private fun ConnectedScreens(
 private fun PageTitle(palette: Palette, title: String) {
     Box(Modifier.height(48.dp).padding(horizontal = 8.dp), contentAlignment = Alignment.CenterStart) {
         Text(title, color = palette.text, fontSize = 16.sp, fontWeight = FontWeight.Medium)
-    }
-}
-
-@Composable
-private fun Computers(
-    haze: HazeState,
-    palette: Palette,
-    state: MainUiState,
-    onScan: () -> Unit,
-    onUnpair: (String) -> Unit,
-) {
-    var selected by rememberSaveable { mutableStateOf<String?>(null) }
-    GlassCard(haze, palette) {
-        Text(stringResource(R.string.paired_computers), color = palette.muted, fontSize = 13.sp)
-        for (computer in state.pairings) {
-            val status = when (state.connections[computer.url]) {
-                ConnectionStatus.Ready -> R.string.computer_connected
-                ConnectionStatus.Connecting -> R.string.computer_connecting
-                ConnectionStatus.Unverified -> R.string.computer_unverified
-                ConnectionStatus.Rejected -> R.string.rejected_title
-                ConnectionStatus.Idle, null -> R.string.computer_offline
-            }
-            Row(Modifier.padding(vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-                Icon(painterResource(R.drawable.ic_computer), null, Modifier.size(20.dp), tint = palette.text)
-                Spacer(Modifier.width(12.dp))
-                Column(Modifier.weight(1f).padding(end = 8.dp)) {
-                    Text(state.label(computer), color = palette.text, fontSize = 15.sp)
-                    Text(stringResource(status), color = palette.muted, fontSize = 13.sp)
-                }
-                ActionButton(palette, stringResource(R.string.menu_unpair), { selected = computer.url })
-            }
-            HorizontalDivider(color = Color.White.copy(alpha = 0.2f))
-        }
-        val progress = state.pairingStatus as? PairingStatus.InProgress
-        ActionButton(palette, onScan, Modifier.fillMaxWidth(), enabled = !state.pairingNow) {
-            Text(
-                if (progress == null) stringResource(R.string.pair_another) else stringResource(R.string.step_pair_in_progress, progress.serverName),
-                fontSize = 15.sp, modifier = Modifier.weight(1f),
-            )
-        }
-        state.failure?.let { Text(failureText(it), color = palette.text, fontSize = 14.sp) }
-    }
-    state.pairings.find { it.url == selected }?.let { computer ->
-        ConfirmationDialog(
-            palette,
-            title = stringResource(R.string.unpair_title, state.label(computer)),
-            message = stringResource(if (state.pairings.size == 1) R.string.unpair_warning else R.string.unpair_one_warning),
-            confirmLabel = stringResource(R.string.menu_unpair),
-            onConfirm = {
-                selected = null
-                onUnpair(computer.url)
-            },
-            onCancel = { selected = null },
-        )
     }
 }
 
@@ -463,6 +354,7 @@ private fun TopRow(palette: Palette, onMenu: () -> Unit) {
 private fun AnimatedVisibilityScope.Menu(
     haze: HazeState,
     palette: Palette,
+    onActivity: () -> Unit,
     onBlockedApps: () -> Unit,
     onAbout: () -> Unit,
     onClose: () -> Unit,
@@ -485,6 +377,10 @@ private fun AnimatedVisibilityScope.Menu(
             MenuItem(palette, stringResource(R.string.menu_blocked_apps)) {
                 onClose()
                 onBlockedApps()
+            }
+            MenuItem(palette, stringResource(R.string.open_activity)) {
+                onClose()
+                onActivity()
             }
             MenuItem(palette, stringResource(R.string.menu_about)) {
                 onClose()
@@ -537,7 +433,7 @@ private fun ControlStatus(haze: HazeState, palette: Palette, state: MainUiState,
             Icon(painterResource(R.drawable.ic_computer), null, Modifier.size(18.dp), tint = palette.muted)
             Spacer(Modifier.width(8.dp))
             Text(
-                state.computer?.let(state::label) ?: stringResource(R.string.connected_count, state.connected.size),
+                stringResource(R.string.direct_peer_label, state.directPeer.orEmpty()),
                 color = palette.muted, fontSize = 14.sp, lineHeight = 20.sp,
             )
         }
@@ -573,13 +469,3 @@ private fun TailscaleStep(palette: Palette, number: Int, state: Tailscale, onOpe
         ActionButton(palette, stringResource(if (state == Tailscale.Missing) R.string.get else R.string.open), onOpen)
     }
 }
-
-@Composable
-private fun failureText(failure: PairingFailure): String = stringResource(
-    when (failure) {
-        PairingFailure.BadToken -> R.string.pair_failed_bad_token
-        PairingFailure.Tailnet -> R.string.waiting_tailnet
-        PairingFailure.Unreachable -> R.string.pair_failed_unreachable
-        PairingFailure.Other -> R.string.pair_failed_other
-    },
-)

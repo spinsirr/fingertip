@@ -1,19 +1,19 @@
 {
   "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
   "name": "fingertip",
-  "version": "0.1.0",
-  "description": "Read and operate selected Android apps from a paired Mac.",
+  "version": "0.2.0",
+  "description": "Read and operate selected Android apps from a trusted computer.",
   "author": { "name": "spinsirr", "url": "https://github.com/spinsirr" },
   "homepage": "https://github.com/spinsirr/fingertip",
   "repository": "https://github.com/spinsirr/fingertip",
   "license": "MIT",
-  "keywords": ["android", "accessibility", "macos", "testing"],
+  "keywords": ["android", "accessibility", "tailscale", "testing"],
   "extensions": {
     "com.openai": {
       "interface": {
         "displayName": "Fingertip",
-        "shortDescription": "Use Android apps from your Mac",
-        "longDescription": "Check a screen, navigate a test app or enter text on your paired Android phone. Choose which apps to share on the phone. While locked, only a status summary and optional visible notification previews from allowed apps are available. Screenshots require Android 14 or later and approval on the phone. Screen data may reach your AI provider. Requires a Mac with Bun and the Fingertip service, Android 11 or later with Accessibility enabled, and Tailscale on both devices.",
+        "shortDescription": "Use selected Android apps",
+        "longDescription": "Check a screen, navigate a test app or enter text on your Android phone. Choose which apps to share on the phone. While locked, only a status summary and optional visible notification previews from allowed apps are available. Screenshots require Android 14 or later and approval on the phone. Screen data may reach your AI provider. Requires Node.js 20 or later, Android 11 or later with Fingertip Direct MCP and Accessibility enabled, and Tailscale on both devices.",
         "developerName": "spinsirr",
         "category": "Productivity",
         "capabilities": ["Read approved screens", "Navigate Android apps", "Enter text"],
@@ -35,7 +35,7 @@
         "test_cases": {
           "positive": [
             {
-              "description": "Check the connection after local pairing",
+              "description": "Check the connection after enabling Direct MCP",
               "prompt": "Is my Android phone connected?",
               "tools_triggered": "phone_status",
               "expected_behavior": "Report the connection state without reading the screen or exposing network addresses."

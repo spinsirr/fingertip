@@ -43,7 +43,7 @@ enum class Problem { Blocked, Failed, KeptOut }
 /**
  * One command from an agent, described for the user. [problem] is null when it worked; [reason] is the
  * phone's error text for a failed command, or the blocked app's label for [Problem.KeptOut]. [agent] is
- * the MCP client name that the computer sent, and [app] the package in front when the command ran, or
+ * the MCP source label, and [app] the package in front when the command ran, or
  * the blocked app that kept it out.
  */
 @Entity(tableName = "actions", indices = [Index("atMillis")])

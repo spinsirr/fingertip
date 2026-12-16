@@ -1,6 +1,6 @@
 .claude/
 .DS_Store
-mac/bench/results/
+desktop/dist/
 .env
 .env.*
 *.jks

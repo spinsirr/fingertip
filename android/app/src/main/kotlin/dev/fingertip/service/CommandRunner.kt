@@ -40,7 +40,7 @@ import kotlin.coroutines.resumeWithException
 import kotlin.math.max
 import kotlin.math.roundToInt
 
-/** [message] is one or more full sentences; the code tells the Mac which next step to give. */
+/** [message] is one or more full sentences; the code identifies the error for the MCP client. */
 open class CommandException(val code: ErrorCode, message: String) : Exception(message)
 
 /**

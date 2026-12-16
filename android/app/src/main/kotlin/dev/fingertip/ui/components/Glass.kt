@@ -61,7 +61,6 @@ class Palette(
 )
 
 val SetupColors = Palette(Color(0xFF26215C), Color(0xFF534AB7), Color(0xFF7F77DD), Color(0xFF3C3489), Color(0xFFEEEDFE), Color(0xFFCECBF6))
-val WaitingColors = Palette(Color(0xFF412402), Color(0xFFBA7517), Color(0xFFEF9F27), Color(0xFF854F0B), Color(0xFFFAEEDA), Color(0xFFFAC775))
 val ConnectedColors = Palette(Color(0xFF04342C), Color(0xFF1D9E75), Color(0xFF5DCAA5), Color(0xFF0F6E56), Color(0xFFE1F5EE), Color(0xFF9FE1CB))
 val PausedColors = Palette(Color(0xFF2C2C2A), Color(0xFF5F5E5A), Color(0xFF888780), Color(0xFF444441), Color(0xFFF1EFE8), Color(0xFFD3D1C7))
 val AttentionColors = Palette(Color(0xFF501313), Color(0xFFE24B4A), Color(0xFFF09595), Color(0xFFA32D2D), Color(0xFFFCEBEB), Color(0xFFF7C1C1))

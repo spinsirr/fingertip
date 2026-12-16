@@ -1,27 +1,18 @@
 package dev.fingertip.ui
 
 import android.Manifest
+import dev.fingertip.mcp.DirectMcp
 import android.app.Application
 import dev.fingertip.data.AgentState
-import dev.fingertip.data.ConnectionStatus
-import dev.fingertip.data.Pairing
-import dev.fingertip.data.PairingClient
-import dev.fingertip.data.PairingFailure
-import dev.fingertip.data.PairingStatus
-import dev.fingertip.data.Protocol
-import dev.fingertip.data.ProtocolException
 import android.content.Context
 import android.content.pm.PackageManager
 import android.os.Build
 import android.os.PowerManager
-import android.util.Log
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
-import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
-import kotlinx.coroutines.async
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -40,7 +31,7 @@ import java.net.NetworkInterface
 enum class Tailscale { Missing, Off, On }
 
 /** Which screen the app shows. Each one has its own colors. */
-enum class Screen { Setup, ServiceOff, Rejected, Waiting, Connected, Paused }
+enum class Screen { Setup, Connected, Paused }
 
 /** Facts about this phone that the app reads again each time the user comes back to it. */
 data class DeviceChecks(val ignoringBattery: Boolean, val tailscale: Tailscale)
@@ -49,48 +40,24 @@ data class MainUiState(
     val version: String,
     val sideloaded: Boolean,
     val device: DeviceChecks,
-    val pairings: List<Pairing>,
-    val pairingStatus: PairingStatus,
-    val connections: Map<String, ConnectionStatus>,
     val serviceRunning: Boolean,
-    val serviceWasOn: Boolean,
     val paused: Boolean,
     val controller: String?,
-    val controllerUrl: String?,
     val activity: ActivityUiState,
+    val directPeer: String? = null,
 ) {
-    val failure: PairingFailure? get() = (pairingStatus as? PairingStatus.Failed)?.reason
-    val pairingNow: Boolean get() = pairingStatus is PairingStatus.InProgress
-    val connected = pairings.filter { connections[it.url] == ConnectionStatus.Ready }
-    val computer = connected.find { it.url == controllerUrl } ?: connected.singleOrNull()
-
-    fun label(pairing: Pairing): String =
-        if (pairings.any { it.url != pairing.url && it.serverName == pairing.serverName }) {
-            "${pairing.serverName} (${pairing.url.substringAfter("://").substringBefore('/')})"
-        } else pairing.serverName
-
     val screen: Screen
         get() = when {
-            pairings.isEmpty() || (!serviceRunning && !serviceWasOn) -> Screen.Setup
-            !serviceRunning -> Screen.ServiceOff
-            connected.isNotEmpty() -> if (paused) Screen.Paused else Screen.Connected
-            pairings.all { connections[it.url] == ConnectionStatus.Rejected } -> Screen.Rejected
-            else -> Screen.Waiting
+            !serviceRunning || directPeer == null -> Screen.Setup
+            paused -> Screen.Paused
+            else -> Screen.Connected
         }
 }
 
 class MainViewModel(application: Application) : AndroidViewModel(application) {
     private val app = application
-    private val pairingClient = viewModelScope.async(Dispatchers.IO, start = CoroutineStart.LAZY) {
-        AgentState.awaitReady()
-        PairingClient(app)
-    }
     private val device = MutableStateFlow<DeviceChecks?>(null)
     private var refresh: Job? = null
-
-    private val link = combine(
-        AgentState.pairings, AgentState.pairingStatus, AgentState.connections, AgentState.serviceRunning, AgentState.serviceWasOn,
-    ) { pairings, pairingStatus, connections, running, wasOn -> Link(pairings, pairingStatus, connections, running, wasOn) }
 
     private val labels = Labels(application)
 
@@ -103,13 +70,15 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         val activity = combine(AgentState.activity.actions, activityFilter) { actions, filter ->
             ActivityGrouping.build(actions, filter, labels::app, labels::agent)
         }.flowOn(Dispatchers.Default).onStart { emit(ActivityUiState.Empty) }
+        val connection = combine(AgentState.serviceRunning, DirectMcp.active) { running, active ->
+            running to active?.peer
+        }
         emitAll(combine(
-            link, AgentState.paused, AgentState.control.working, activity, device.filterNotNull(),
-        ) { link, paused, controller, activity, device ->
+            connection, AgentState.paused, AgentState.control.working, activity, device.filterNotNull(),
+        ) { (running, peer), paused, controller, activity, device ->
             MainUiState(
-                version, sideloaded, device,
-                link.pairings, link.pairingStatus, link.connections, link.serviceRunning, link.serviceWasOn,
-                paused, controller?.let { labels.agent(it.action.agent) }, controller?.url, activity,
+                version, sideloaded, device, running, paused,
+                controller?.let { labels.agent(it.action.agent) }, activity, peer,
             )
         })
     }.flowOn(Dispatchers.IO).stateIn(viewModelScope, SharingStarted.Eagerly, null)
@@ -127,28 +96,9 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         }
     }
 
-    fun startScan() {
-        pairingClient.start()
-        AgentState.pairingStatus.value = PairingStatus.Idle
-    }
-
-    fun onScanned(text: String) {
-        viewModelScope.launch {
-            try {
-                val payload = Protocol.parseQr(text)
-                pairingClient.await().pair(payload)
-            } catch (e: ProtocolException) {
-                Log.w(TAG, "scanned code is not a pairing code: ${e.message}")
-                AgentState.pairingStatus.value = PairingStatus.Failed(PairingFailure.Other)
-            }
-        }
-    }
-
     fun setPaused(paused: Boolean) {
         AgentState.setPaused(paused)
     }
-
-    fun unpair(url: String) = AgentState.clearPairing(url)
 
     /**
      * True only the first time the app may ask to show notifications. The app asks once: after a "no" it
@@ -157,7 +107,6 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     suspend fun takeNotificationAsk(): Boolean = withContext(Dispatchers.IO) {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) return@withContext false
         if (ContextCompat.checkSelfPermission(app, Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED) return@withContext false
-        // Unpairing clears the pairing file. The prompt flag must survive it.
         val prompts = app.getSharedPreferences(PROMPTS, Context.MODE_PRIVATE)
         if (prompts.getBoolean(KEY_ASKED_NOTIFICATIONS, false)) return@withContext false
         check(prompts.edit().putBoolean(KEY_ASKED_NOTIFICATIONS, true).commit()) { "could not write prompt flag to storage" }
@@ -186,16 +135,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         return if (up) Tailscale.On else Tailscale.Off
     }
 
-    private data class Link(
-        val pairings: List<Pairing>,
-        val pairingStatus: PairingStatus,
-        val connections: Map<String, ConnectionStatus>,
-        val serviceRunning: Boolean,
-        val serviceWasOn: Boolean,
-    )
-
     companion object {
-        private const val TAG = "MainViewModel"
         private const val PROMPTS = "prompts"
         private const val KEY_ASKED_NOTIFICATIONS = "askedNotifications"
         // Installs from these stores are not restricted. Xiaomi's own store is com.xiaomi.market.

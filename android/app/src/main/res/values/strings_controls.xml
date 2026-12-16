@@ -2,7 +2,7 @@
 <resources>
     <string name="tile_on">On · tap to pause</string>
     <string name="tile_paused">Paused · tap to resume</string>
-    <string name="tile_not_paired">Not paired</string>
+    <string name="tile_inactive">Direct MCP off</string>
     <string name="tile_service_off">Screen control off</string>
 
     <string name="working_channel">Agent at work</string>

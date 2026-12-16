@@ -8,7 +8,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import java.util.concurrent.ConcurrentHashMap
 
-/** All paired computers share these phone-side grants. */
+/** All authorized sessions share these phone-side grants. */
 data class BlockChoices(val blocked: Set<String> = emptySet(), val allowed: Set<String> = emptySet(), val lockNotifications: Boolean = false) {
     fun with(packageName: String, blocked: Boolean): BlockChoices =
         if (blocked) copy(blocked = this.blocked + packageName, allowed = allowed - packageName)

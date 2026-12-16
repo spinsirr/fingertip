@@ -3,8 +3,8 @@
   "mcpServers": {
     "fingertip": {
       "type": "stdio",
-      "command": "bun",
-      "args": ["${PLUGIN_ROOT}/server/fingertip.js"],
+      "command": "node",
+      "args": ["${PLUGIN_ROOT}/stdio.mjs"],
       "cwd": "${PLUGIN_ROOT}"
     }
   }

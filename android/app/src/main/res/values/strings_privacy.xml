@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="review_title">Allow this once?</string>
-    <string name="review_message">A paired computer wants to act in %1$s.\n\n%2$s\n\nOnly allow an action you requested. This expires in 10 seconds.</string>
+    <string name="review_message">An authorized computer wants to act in %1$s.\n\n%2$s\n\nOnly allow an action you requested. This expires in 10 seconds.</string>
     <string name="review_allow">Allow once</string>
     <string name="review_deny">Deny</string>
     <string name="review_screenshot">Share this image with your agent and its AI provider? Deny if it shows private information.</string>
@@ -10,5 +10,5 @@
     <string name="review_swipe">Swipe from (%1$d, %2$d) to (%3$d, %4$d)</string>
     <string name="privacy_title">Screen access and privacy</string>
     <string name="privacy_continue">Continue to Accessibility</string>
-    <string name="privacy_notice">Fingertip uses Accessibility to read and control apps you allow in App access. Paired computers can open apps, tap, scroll, type and request screenshots. Review each screenshot before sharing.\n\nYour agent receives screen text and approved images over Tailscale. It may send them to its AI provider. Only allow apps that are safe to share. Filters can miss sensitive content.\n\nWhile locked, only time and battery are shared by default. You can enable visible notification previews in App access.\n\nThis phone keeps action types, app and agent names, times and outcomes for 7 days. Clear them in Recent activity. Pairing records stay until removed. Pause control or turn off Accessibility to stop access.</string>
+    <string name="privacy_notice">Fingertip uses Accessibility to read and control apps you allow in App access. Authorized clients can open apps, tap, scroll, type and request screenshots. Review each screenshot before sharing.\n\nYour agent receives screen text and approved images over Tailscale. It may send them to its AI provider. Only allow apps that are safe to share. Filters can miss sensitive content.\n\nWhile locked, only time and battery are shared by default. You can enable visible notification previews in App access.\n\nThis phone keeps action types, app and agent names, times and outcomes for 7 days. Clear them in Recent activity. Direct MCP tokens last up to one hour. Pause control or turn off Accessibility to stop access.</string>
 </resources>
