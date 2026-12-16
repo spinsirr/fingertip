@@ -37,6 +37,24 @@ How `setup` adds Fingertip:
 - Codex: it appends `[mcp_servers.fingertip]` with `url` to `~/.codex/config.toml`.
 - Cursor: it adds a stdio entry (`fingertip mcp`) to `~/.cursor/mcp.json`.
 
+## Desktop plugin
+
+This is a source build for local testing with the ChatGPT desktop app. Complete [phone setup](../README.md#get-started) first. Skip direct client registration if you only want the plugin. Pair in the terminal so no pairing QR code enters the conversation.
+
+The ZIP contains a stdio bridge with its JavaScript dependencies, an onboarding skill and the plugin manifest. It requires Bun on the desktop app's PATH and the Mac service on `127.0.0.1:8766`. It includes neither the Android app nor a copy of your device records. The plugin exposes ten phone tools. Pairing and unpairing remain separate from the plugin.
+
+From `mac/`, use Bun 1.4.5 or later and the system `zip` and `unzip` commands.
+
+```sh
+bun install --frozen-lockfile
+bun run build:plugin
+unzip -l dist/fingertip.zip
+```
+
+To try the plugin locally, extract the ZIP into a fresh `plugins/fingertip/` folder in a local marketplace. Use the [local installation guide](https://developers.openai.com/plugins/build/plugins) to add that folder to the marketplace. Restart the desktop app, install Fingertip from that source and start a local thread. Check the phone connection first, then try listing allowed apps on an unlocked phone.
+
+For an isolated smoke test, use a development machine with port 8766 free. Run `bun run scripts/check-plugin.ts` after building. The check unpacks the archive in a temporary directory and starts a loopback service with an empty device store. It checks tool discovery, blocked calls and the disconnected state. It cannot test Android permissions or installation in ChatGPT.
+
 ## Run the service
 
 ```sh

@@ -9,7 +9,7 @@ import {
 } from "@modelcontextprotocol/sdk/types.js";
 
 /** Stdio MCP server that forwards tools/list and tools/call to the running service. Exits if the service is down. */
-export async function runBridge(url: string): Promise<void> {
+export async function runBridge(url: string, allowedTools?: ReadonlySet<string>): Promise<void> {
   const server = new Server(
     { name: "fingertip", version: "0.1.0" },
     { capabilities: { tools: {} } },
@@ -42,10 +42,18 @@ export async function runBridge(url: string): Promise<void> {
     return upstream;
   };
 
-  server.setRequestHandler(ListToolsRequestSchema, async () => (await connected()).listTools());
-  server.setRequestHandler(CallToolRequestSchema, async (req) =>
-    (await connected()).callTool(req.params, CallToolResultSchema),
-  );
+  server.setRequestHandler(ListToolsRequestSchema, async () => {
+    const result = await (await connected()).listTools();
+    if (!allowedTools) return result;
+    return { ...result, tools: result.tools.filter(tool => allowedTools.has(tool.name)) };
+  });
+  server.setRequestHandler(CallToolRequestSchema, async (req) => {
+    // Hiding a tool from discovery alone would still allow a direct tools/call.
+    if (allowedTools && !allowedTools.has(req.params.name)) {
+      return { isError: true, content: [{ type: "text", text: "Tool unavailable in the desktop plugin." }] };
+    }
+    return (await connected()).callTool(req.params, CallToolResultSchema);
+  });
 
   const shutdown = (): void => {
     closing = true;

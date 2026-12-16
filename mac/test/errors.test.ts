@@ -6,7 +6,7 @@ test("error text puts the next step after the first line and keeps the candidate
     'ambiguous: 2 nodes match "Settings". Tap one of these by id:\n[6] TextView "Settings"\n[7] Button "Settings" (click)',
   );
   expect(errorText("no_phone", "No phone is connected.")).toBe(
-    "no_phone: No phone is connected. Call phone_status. Use phone_pair for a new phone. For a paired phone, ask the user to open Fingertip.",
+    "no_phone: No phone is connected. Call phone_status. Ask the owner to pair a new phone locally on the Mac or open Fingertip on a paired phone.",
   );
   expect(errorText("blocked_app", "支付宝 is blocked on this phone.")).toBe(
     "blocked_app: 支付宝 is blocked on this phone. Press home, or ask the user to do this step.",

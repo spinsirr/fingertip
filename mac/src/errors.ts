@@ -22,7 +22,7 @@ const NEXT = {
   bad_args: "Fix the arguments as the tool description says.",
   unsupported: "Ask the user to update the Fingertip app on the phone.",
   internal: "Tell the user: this is a bug in Fingertip.",
-  no_phone: "Call phone_status. Use phone_pair for a new phone. For a paired phone, ask the user to open Fingertip.",
+  no_phone: "Call phone_status. Ask the owner to pair a new phone locally on the Mac or open Fingertip on a paired phone.",
   disconnected: "The action may have run. Call phone_status, then read the screen when the phone is back.",
   timeout: "The action may have run. Check the result with the owner before repeating it.",
 } as const;
