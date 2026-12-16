@@ -1,12 +1,12 @@
 // Transport only. Android owns MCP initialization, tool discovery and execution.
 import { request } from "node:http";
-import { isIPv4 } from "node:net";
+import { savedConnection, tailAddress } from "./pairing.mjs";
 import { createInterface } from "node:readline";
 import { pathToFileURL } from "node:url";
 
 export function connection({ FINGERTIP_PHONE_IP: ip, FINGERTIP_TOKEN: token }) {
-  const [first, second] = (ip ?? "").split(".").map(Number);
-  if (!isIPv4(ip ?? "") || first !== 100 || second < 64 || second > 127 ||
+  if (ip === undefined && token === undefined) return savedConnection();
+  if (!tailAddress(ip) ||
       !/^[A-Za-z0-9_-]{32}$/.test(token ?? "")) {
     throw new Error("Set FINGERTIP_PHONE_IP and FINGERTIP_TOKEN from Direct MCP.");
   }
@@ -30,16 +30,18 @@ function send(options, body) {
   });
 }
 
-export async function relay({ ip, token }, input, output, transport = send) {
+function client({ ip, token, accessToken }, transport = send) {
   let session;
   let version;
-  function exchange(method, body = "") {
+  async function exchange(method, body = "") {
+    if (accessToken && method !== "DELETE") token = await accessToken();
     const headers = {
       Authorization: "Bearer " + token,
       Accept: "application/json, text/event-stream",
       "Content-Type": "application/json",
       "Content-Length": Buffer.byteLength(body),
     };
+    if (method === "DELETE" && accessToken) headers["Fingertip-Retire-Token"] = "1";
     if (session) headers["Mcp-Session-Id"] = session;
     if (version) headers["MCP-Protocol-Version"] = version;
     // Direct numeric IP, no redirects, no retries on ambiguous action results.
@@ -48,21 +50,55 @@ export async function relay({ ip, token }, input, output, transport = send) {
       signal: AbortSignal.timeout(method === "DELETE" ? 1500 : 60000),
     }, body);
   }
-  try {
-    for await (const line of createInterface({ input, crlfDelay: Infinity })) {
-      if (!line.trim()) continue;
+  return {
+    async post(line) {
       const reply = await exchange("POST", line);
-      if (reply.status === 202) continue;
+      if (reply.status === 202) return null;
       if (reply.status !== 200) throw new Error("Direct MCP connection rejected");
       const message = JSON.parse(reply.text);
       if (reply.session) {
         session = reply.session;
         version = message.result?.protocolVersion;
       }
-      output.write(JSON.stringify(message) + "\n");
+      return message;
+    },
+    async close() {
+      if (session) await exchange("DELETE").catch(() => {});
+    },
+  };
+}
+
+export async function relay(config, input, output, transport) {
+  const mcp = client(config, transport);
+  try {
+    for await (const line of createInterface({ input, crlfDelay: Infinity })) {
+      if (!line.trim()) continue;
+      const message = await mcp.post(line);
+      if (message) output.write(JSON.stringify(message) + "\n");
     }
   } finally {
-    if (session) await exchange("DELETE").catch(() => {});
+    await mcp.close();
+  }
+}
+
+// One command, one authenticated session. Never replay an ambiguous tool call.
+export async function invoke(config, name, args = {}, transport) {
+  const mcp = client(config, transport);
+  const rpc = (id, method, params) => mcp.post(JSON.stringify({ jsonrpc: "2.0", id, method, params }));
+  try {
+    const version = "2025-11-25";
+    const init = await rpc(1, "initialize", {
+      protocolVersion: version, capabilities: {}, clientInfo: { name: "fingertip-cli", version: "0.3.0" },
+    });
+    if (init?.id !== 1 || init.result?.protocolVersion !== version || !init.result.capabilities?.tools) {
+      throw new Error("Incompatible MCP server");
+    }
+    if (await rpc(undefined, "notifications/initialized") !== null) throw new Error("Unexpected notification reply");
+    const reply = name === undefined ? await rpc(2, "tools/list") : await rpc(2, "tools/call", { name, arguments: args });
+    if (reply?.id !== 2 || (!reply.result && !reply.error)) throw new Error("Invalid MCP reply");
+    return reply;
+  } finally {
+    await mcp.close();
   }
 }
 
@@ -70,7 +106,7 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
   try {
     await relay(connection(process.env), process.stdin, process.stdout);
   } catch {
-    console.error("Fingertip: check Tailscale, Direct MCP, FINGERTIP_PHONE_IP and FINGERTIP_TOKEN. Check the phone before repeating an action.");
+    console.error("Fingertip: check Tailscale and paired access. Run fingertip pair locally or check your manual token. Check the phone before repeating an action.");
     process.exitCode = 1;
   }
 }

@@ -1,0 +1,10 @@
+{
+  "name": "fingertip-desktop",
+  "version": "0.3.0",
+  "private": true,
+  "type": "module",
+  "bin": { "fingertip": "plugin/cli.mjs" },
+  "engines": { "node": ">=20.19" },
+  "scripts": { "test": "node --test *.test.mjs" },
+  "dependencies": { "@noble/curves": "2.5.0" }
+}

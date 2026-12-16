@@ -13,8 +13,8 @@ android {
         applicationId = "dev.fingertip"
         minSdk = 30
         targetSdk = 37
-        versionCode = 1
-        versionName = "1.0"
+        versionCode = 2
+        versionName = "1.1"
     }
 
     compileOptions {
@@ -46,6 +46,7 @@ dependencies {
     implementation("androidx.lifecycle:lifecycle-viewmodel-compose:2.9.4")
     implementation("androidx.navigation:navigation-compose:2.10.2")
     implementation("com.squareup.okio:okio:3.18.1")
+    implementation("org.bouncycastle:bcprov-jdk18on:1.86")
     implementation("dev.chrisbanes.haze:haze:2.2.0")
     implementation("dev.chrisbanes.haze:haze-blur:2.2.0")
     implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.10.2")

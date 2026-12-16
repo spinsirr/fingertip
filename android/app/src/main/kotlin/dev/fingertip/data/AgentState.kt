@@ -1,6 +1,7 @@
 package dev.fingertip.data
 
 import android.content.Context
+import dev.fingertip.mcp.TrustedComputers
 import android.content.SharedPreferences
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Deferred
@@ -33,6 +34,7 @@ object AgentState {
     fun init(context: Context) {
         ready = storage.async {
             BlockedApps.init(context)
+            TrustedComputers.init(context)
             activity = ActivityRepository(ActivityDatabase.open(context).actions())
         }
         storage.launch {

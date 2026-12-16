@@ -103,6 +103,7 @@ fun MainScreen(
         Screen.Paused -> PausedColors
     }
 
+    PairingDialog(colors)
     GlassBackdrop(colors) { haze, palette ->
         val screen = Modifier.fillMaxSize().systemBarsPadding().padding(bottom = 16.dp)
         val content = screen.padding(horizontal = 16.dp)
@@ -117,7 +118,6 @@ fun MainScreen(
                 Modifier.weight(1f).fadingVerticalScroll(),
                 verticalArrangement = Arrangement.spacedBy(14.dp),
             ) {
-                Spacer(Modifier.height(72.dp))
                 Hero(haze, palette, stringResource(R.string.setup_title), stringResource(R.string.setup_intro))
                 GlassCard(haze, palette) {
                     TailscaleStep(palette, 1, tailscale, onOpenTailscale)

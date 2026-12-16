@@ -56,6 +56,18 @@ class PhoneControlTest {
     }
 
     @Test
+    fun closingACliSessionOnlyReleasesItsOwnControl() = runTest {
+        val control = PhoneControl(backgroundScope) { testScheduler.currentTime }
+        control.begin("cli") { read }
+        control.finish()
+        control.endSession("other")
+        assertEquals(Access.Busy, control.begin("next") { read })
+        control.endSession("cli")
+        assertEquals(Access.Granted(read), control.begin("next") { read })
+        control.finish()
+    }
+
+    @Test
     fun revokingAccessBlocksNewSessionsUntilPendingCommandsFinish() = runTest {
         val control = PhoneControl(backgroundScope) { testScheduler.currentTime }
         assertEquals(Access.Granted(read), control.begin("old") { read })

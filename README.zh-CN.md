@@ -37,20 +37,30 @@ cd fingertip/android
 
 将 `app/build/outputs/apk/debug/app-debug.apk` 传到手机安装。目前 APK 使用开发签名，release 构建也是如此。遇到签名不一致时，请先核对已安装的版本。卸载会清除应用数据。
 
-### 2. 授权一台电脑
+### 2. 配对电脑
 
-1. 手机和电脑加入同一个 Tailscale 网络，开启 MagicDNS。
-2. 阅读隐私说明，为 Fingertip 开启 Android 无障碍服务。打开 **⋮ → App access**，先授权一个不含敏感信息的测试应用。
-3. 选择 **Direct MCP → Set up direct access**，填入**电脑的 Tailscale IPv4**，授权一小时。
-4. 在手机上打开 **Settings → Direct MCP → Show connection details**。把这里显示的**手机地址**和 Bearer 令牌填进电脑端 MCP 客户端。不要把令牌发到聊天、日志或代码仓库。
+1. 手机和电脑加入同一个 Tailscale 网络，开启 MagicDNS。电脑安装 Node.js 20.19 以上版本和 Tailscale 命令行工具。
+2. 为 Fingertip 开启 Android 无障碍服务。打开 **⋮ → App access**，先授权一个不含敏感信息的测试应用。
+3. 在仓库根目录运行一次 `npm ci --prefix desktop`。在手机上点 **Direct MCP → Pair a computer**，保持弹窗打开。
+4. 在自己电脑的终端运行 `node desktop/plugin/cli.mjs pair`（已安装命令时可用 `fingertip pair`）。选择在线 Android 设备，多台时点 **Show phone address** 核对地址，输入六位配对码。配对码两分钟有效，最多尝试三次。不要把配对码发给助手。
+5. 给 MCP 客户端添加 stdio 服务，命令为 `node`，唯一参数为 `desktop/plugin/stdio.mjs` 的绝对路径。使用插件时已包含此配置。重启客户端。
+
+自动发现只看 Tailscale 标记为在线的 Android 设备。没有列出时可以手动输入手机地址。使用原生 HTTP 客户端时，可改用[一小时手动授权](desktop/README.md#manual-access)。
 
 ### 3. 先试一次只读任务
 
-用 `phone_status` 检查连接。保持手机解锁，对助手说
+配好后可以直接从终端调用手机上的 MCP，无需启动 AI 客户端。
+
+```sh
+node desktop/plugin/cli.mjs tools
+node desktop/plugin/cli.mjs call phone_status
+```
+
+已安装 CLI 时可直接用 [`fingertip tools` 和 `fingertip call phone_status`](desktop/README.md#direct-cli-calls)。保持手机解锁，对助手说
 
 > 「我给 Fingertip 开放了哪些应用？只列出名称，不要打开。」
 
-暂停控制后不能读取或操作屏幕，令牌在有效期内仍可用。点击 **Stop and revoke token** 或关闭无障碍服务可撤销访问。再次授权时需更新令牌。
+暂停后不能读取或操作屏幕。配对访问开启时，电脑能自动续期一小时令牌。**Stop paired access** 会使现有令牌失效，保留配对记录。再次使用时点 **Start paired access**，重启客户端即可。用 **Revoke this computer** 单独移除电脑。
 
 ## 从旧版迁移
 
@@ -58,14 +68,15 @@ cd fingertip/android
 
 ## 开发与测试
 
-在仓库根目录运行以下命令。可选的桌面转发程序使用 Node.js 20+，打包需要 Python 3。
+在仓库根目录运行以下命令。可选的桌面转发程序使用 Node.js 20.19+，打包需要 Python 3。
 
 ```sh
 (cd android && ./gradlew testDebugUnitTest assembleDebug)
-node --test desktop/stdio.test.mjs
+npm ci --prefix desktop
+node --test desktop/*.test.mjs
 python3 desktop/build.py
 ```
 
 [连接参数与限制](PROTOCOL.md) · [MIT 许可](LICENSE) · [提交问题](https://github.com/spinsirr/fingertip/issues)
 
-请勿在公开报告中附带令牌、截图、日志或个人设备信息。
+请勿在公开报告中附带配对码、私钥、令牌、截图、日志或个人设备信息。

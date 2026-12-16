@@ -20,18 +20,23 @@ Fingertip connects the phone and computer through your Tailscale network. Finger
 
 MCP clients on the authorized computer can request results. An agent may send results, including screen content and approved images, to its AI provider. Keep the bearer token out of chat. Check your agent and provider settings for storage and deletion. Actions such as sending a message can share data with the destination app and its recipients.
 
-Direct MCP starts off. When you enable it, the phone accepts requests on its Tailscale address from the computer address you enter. Anyone on that computer with the bearer token can use your existing grants. Fingertip stores the token in memory for up to one hour. Your client may keep a copy. Use **Stop and revoke token** to end access, then remove the token from the client. Pausing stops screen reads and actions while preserving the session. Stopping direct access leaves your app grants and history in place.
+Direct MCP starts off. The desktop pairing command reads the Tailscale device list locally to show online Android devices. Only the device you select receives a pairing request, which includes your computer name and public key. You may also enter the phone address manually. During the two-minute pairing window, reachable peers on your Tailscale network can attempt pairing. Keep the six-digit code private and type it only in your terminal.
+
+Paired computers can renew one-hour tokens while paired access is on. Anyone with the private key and access from the paired computer address can do this. In manual mode, the phone accepts a one-hour token from the one computer address you enter. Anyone on that computer with the token can use your grants. The phone keeps tokens in memory. Pausing blocks screen reads and actions. Stopping access invalidates tokens and leaves app grants, pairing records and activity in place.
 
 ## What stays on your devices
 
 | Location | Data and retention |
 | --- | --- |
 | Phone | App grants and notification preference until you revoke them. Activity includes time, action type, app, agent and outcome. Old entries are pruned after seven days at startup and when new actions arrive. The history does not save input text, screen text or screenshots. |
-| Computer | The optional stdio adapter reads the phone IP and token from its environment. It does not write them to disk. Your MCP client may store credentials and results. |
+| Paired phone | The Android Keystore holds the phone signing key. App-private storage holds each paired computer’s name, Tailscale IPv4 and public key until revocation or replacement. |
+| Paired computer | The local file `~/.fingertip/paired-phone.json` stores one phone name, IP, device ID if discovered, both public keys and the computer’s unencrypted private key. POSIX permissions restrict the file to its owner. Keep it private. Pairing another phone replaces this file. |
+| Manual access | The stdio adapter reads the phone IP and token from its environment without saving them. Your MCP client may store credentials and results. |
 
 ## How to stop or delete
 
 - Pause control to stop new commands. Pause resets when the app process restarts. Disable Fingertip in Android Accessibility for a lasting stop.
 - In **App access**, turn off individual apps or lock screen previews. Use **Recent activity → Clear** to remove local history.
-- Stop Direct MCP to invalidate the token. Upgrading leaves any legacy pairing records unused. Android’s Clear storage removes all Fingertip data, including those records, activity and grants. Old Mac service files in `~/.fingertip` are separate. See [migration notes](desktop/README.md#upgrading).
+- Use **Stop paired access** to disconnect all paired computers or **Revoke this computer** to remove one. To erase the desktop key, close the client and delete `~/.fingertip/paired-phone.json`. Revoke the corresponding computer on Android even if you already deleted the file.
+- For manual access use **Stop and revoke token**, then remove the token from the client. Upgrading leaves any legacy pairing records unused. Android’s Clear storage removes all Fingertip data, including those records, activity and grants. Old Mac service files in `~/.fingertip` are separate. See [migration notes](desktop/README.md#upgrading).
 - Deleting local history cannot retract a message or clear a copy already sent to your agent, its provider or another app.

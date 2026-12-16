@@ -71,6 +71,11 @@ class MainActivity : ComponentActivity() {
         }
     }
 
+    override fun onStop() {
+        dev.fingertip.mcp.DirectMcp.active.value?.auth?.close()
+        super.onStop()
+    }
+
     override fun onResume() {
         super.onResume()
         viewModel.refreshDevice()

@@ -8,3 +8,5 @@ desktop/dist/
 *.apk
 *.aab
 .fingertip/
+
+desktop/node_modules/

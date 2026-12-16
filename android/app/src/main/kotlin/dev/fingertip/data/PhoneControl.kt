@@ -57,6 +57,10 @@ internal class PhoneControl(private val scope: CoroutineScope, private val clock
         }
     }
 
+    fun endSession(controller: String) {
+        if (working.value?.controller == controller) release()
+    }
+
     fun disconnected() = release()
 
     private fun release() {

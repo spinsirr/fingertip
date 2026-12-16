@@ -37,20 +37,30 @@ cd fingertip/android
 
 Transfer `app/build/outputs/apk/debug/app-debug.apk` to your phone and install it. The project uses a development signing key, including for release builds. Check any signature mismatch carefully. Uninstalling deletes app data.
 
-### 2. Authorize one computer
+### 2. Pair a computer
 
-1. Join the same Tailscale network and enable MagicDNS.
-2. Review the privacy notice, then enable Fingertip in Android Accessibility. In **⋮ → App access**, choose a non-sensitive test app.
-3. Select **Direct MCP → Set up direct access** and enter the **computer’s** Tailscale IPv4. Enable access for one hour.
-4. On the phone, open **Settings → Direct MCP → Show connection details**. In the desktop client, enter the **phone’s** displayed URL and bearer token. Keep the token out of chat, logs and version control.
+1. Join the same Tailscale network and enable MagicDNS. Install Node.js 20.19+ and the Tailscale CLI on the computer.
+2. Enable Fingertip in Android Accessibility. In **⋮ → App access**, choose a non-sensitive test app.
+3. Run `npm ci --prefix desktop` once from the repository root. On the phone, tap **Direct MCP → Pair a computer** and keep the dialog open.
+4. In your own terminal, run `node desktop/plugin/cli.mjs pair` or `fingertip pair` if installed. Select the Android device (tap **Show phone address** to check the address) and type the six digits. The code lasts two minutes and allows three attempts. Never send it in chat.
+5. Configure your stdio MCP client with command `node` and a single argument, the absolute path to `desktop/plugin/stdio.mjs`. The plugin includes this configuration. Restart the client.
+
+Discovery lists online Android devices reported by Tailscale. You can enter the phone address manually if it is missing. For native HTTP clients, use [one-hour manual access](desktop/README.md#manual-access).
 
 ### 3. Try a read-only task
 
-Start with `phone_status`. Unlock your phone and ask your assistant:
+After pairing, you can [call the phone directly](desktop/README.md#direct-cli-calls) without starting an AI client.
+
+```sh
+node desktop/plugin/cli.mjs tools
+node desktop/plugin/cli.mjs call phone_status
+```
+
+With the installed CLI, use `fingertip tools` and `fingertip call phone_status`. Unlock your phone and ask your assistant:
 
 > Which apps have I shared with Fingertip? Don’t open any of them.
 
-Pause blocks screen reads and actions. **Stop and revoke token** ends access. The service also forgets the token when Accessibility stops. A new grant requires a new token.
+Pause blocks screen reads and actions. Paired computers automatically renew one-hour tokens while access is on. **Stop paired access** invalidates tokens and keeps the pairing. Tap **Start paired access** and restart the client to resume. **Revoke this computer** removes trust for one computer.
 
 ## Upgrading from the Mac service
 
@@ -58,14 +68,15 @@ The old localhost address, pairing codes and desktop ZIP are incompatible with t
 
 ## Development
 
-From the repository root, run the Android tests and build. The optional adapter uses Node.js 20+ and Python 3 for packaging.
+From the repository root, run the Android tests and build. The optional adapter uses Node.js 20.19+ and Python 3 for packaging.
 
 ```sh
 (cd android && ./gradlew testDebugUnitTest assembleDebug)
-node --test desktop/stdio.test.mjs
+npm ci --prefix desktop
+node --test desktop/*.test.mjs
 python3 desktop/build.py
 ```
 
 [Protocol and limits](PROTOCOL.md) · [MIT license](LICENSE) · [Report a problem](https://github.com/spinsirr/fingertip/issues)
 
-Keep tokens, screenshots, logs and personal device data out of public reports.
+Keep pairing codes, private keys, tokens, screenshots, logs and personal device data out of public reports.

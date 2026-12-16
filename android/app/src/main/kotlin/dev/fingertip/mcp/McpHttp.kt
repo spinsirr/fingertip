@@ -1,5 +1,6 @@
 package dev.fingertip.mcp
 
+import dev.fingertip.data.Tailnet
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.cancelChildren
@@ -21,14 +22,22 @@ import java.util.concurrent.TimeUnit
 /** One bounded HTTP/1.1 request per connection. No browser clients, redirects or URL credentials. */
 internal class McpHttp(
     private val server: ServerSocket,
-    private val peer: String,
-    token: String,
+    private val peer: String?,
+    token: String?,
     private val valid: () -> Boolean,
-    command: Command,
+    private val auth: PairAuth?,
+    private val onEnd: suspend (String) -> Unit,
+    private val command: Command,
 ) {
+    constructor(server: ServerSocket, peer: String, token: String, valid: () -> Boolean, command: Command) :
+        this(server, peer, token, valid, null, {}, command)
+
     private val host = server.inetAddress.hostAddress + ":" + server.localPort
     private val credential = "Bearer $token".toByteArray()
-    private val endpoint = McpEndpoint(command)
+    private val manual = McpEndpoint(command)
+    private val endpoints = mutableMapOf<Computer, McpEndpoint>()
+
+    private fun accepts(ip: String) = if (auth == null) ip == peer else Tailnet.isTailAddress(ip) && auth.accepts(ip)
 
     suspend fun serve() = withContext(Dispatchers.IO) {
         val slots = Semaphore(4)
@@ -40,7 +49,7 @@ internal class McpHttp(
                 } catch (_: SocketTimeoutException) {
                     continue
                 }
-                if (socket.inetAddress.hostAddress != peer || !slots.tryAcquire()) {
+                if (!accepts(socket.inetAddress.hostAddress.orEmpty()) || !slots.tryAcquire()) {
                     socket.close()
                     continue
                 }
@@ -63,7 +72,7 @@ internal class McpHttp(
         val input = socket.source().buffer()
         input.timeout().deadline(6, TimeUnit.SECONDS)
         val reply = try {
-            request(input)
+            request(input, socket.inetAddress.hostAddress.orEmpty())
         } catch (_: IOException) {
             Reply(400)
         }
@@ -79,9 +88,11 @@ internal class McpHttp(
         out.writeUtf8("\r\n").write(data).flush()
     }
 
-    private suspend fun request(input: BufferedSource): Reply {
+    private suspend fun request(input: BufferedSource, ip: String): Reply {
         val line = input.readUtf8LineStrict(256).split(' ')
-        if (line.size != 3 || line[1] != "/mcp" || line[2] != "HTTP/1.1") return Reply(404)
+        if (line.size != 3 || line[2] != "HTTP/1.1") return Reply(404)
+        val path = line[1]
+        if (path != "/mcp" && (auth == null || line[0] != "POST" || path !in AUTH_PATHS)) return Reply(404)
         val headers = mutableMapOf<String, String>()
         var remaining = 16384L
         while (remaining > 0) {
@@ -94,7 +105,9 @@ internal class McpHttp(
         }
         if (remaining <= 0 || "transfer-encoding" in headers || "content-encoding" in headers) return Reply(400)
         if (headers["host"] != host || "origin" in headers || !valid()) return Reply(403)
-        if (!MessageDigest.isEqual(credential, headers["authorization"].orEmpty().toByteArray())) return Reply(401)
+        if (auth == null && !MessageDigest.isEqual(credential, headers["authorization"].orEmpty().toByteArray())) {
+            return Reply(401)
+        }
         val body = if (line[0] == "POST") {
             if (!headers["content-type"].orEmpty().substringBefore(';').trim().equals("application/json", true)) return Reply(415)
             val size = headers["content-length"]?.toLongOrNull() ?: return Reply(411)
@@ -102,10 +115,33 @@ internal class McpHttp(
             input.readUtf8(size)
         } else ""
         if (!valid()) return Reply(403)
-        return endpoint.handle(line[0], headers["mcp-session-id"], headers["mcp-protocol-version"], body)
+        suspend fun run(endpoint: McpEndpoint, prefix: String = ""): Reply {
+            val session = headers["mcp-session-id"]
+            val result = endpoint.handle(line[0], session, headers["mcp-protocol-version"], body)
+            if (line[0] == "DELETE" && session != null && result.status == 204) onEnd(prefix + session)
+            return result
+        }
+        if (auth == null) return run(manual)
+        if (path != "/mcp") return auth.exchange(ip, path, body)
+        val device = auth.authorize(ip, headers["authorization"]) ?: return Reply(401)
+        val endpoint = synchronized(endpoints) {
+            endpoints.keys.removeAll { !auth.trusts(it) }
+            endpoints.getOrPut(device) {
+                McpEndpoint { session, name, args ->
+                    if (!auth.trusts(device)) throw IOException()
+                    command(device.key + ":" + session, name, args)
+                }
+            }
+        }
+        val result = run(endpoint, device.key + ":")
+        if (result.status == 204 && line[0] == "DELETE" && headers["fingertip-retire-token"] == "1") {
+            auth.retire(device, headers.getValue("authorization"))
+        }
+        return if (auth.trusts(device)) result else Reply(401)
     }
 
     private companion object {
+        val AUTH_PATHS = setOf("/pair/start", "/pair/finish", "/auth/challenge", "/auth/token")
         val HEADER = Regex("[a-z0-9-]+")
     }
 }

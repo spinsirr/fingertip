@@ -2,6 +2,7 @@ package dev.fingertip.ui
 
 import android.Manifest
 import dev.fingertip.mcp.DirectMcp
+import dev.fingertip.mcp.TrustedComputers
 import android.app.Application
 import dev.fingertip.data.AgentState
 import android.content.Context
@@ -70,8 +71,14 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         val activity = combine(AgentState.activity.actions, activityFilter) { actions, filter ->
             ActivityGrouping.build(actions, filter, labels::app, labels::agent)
         }.flowOn(Dispatchers.Default).onStart { emit(ActivityUiState.Empty) }
-        val connection = combine(AgentState.serviceRunning, DirectMcp.active) { running, active ->
-            running to active?.peer
+        val connection = combine(AgentState.serviceRunning, DirectMcp.active, TrustedComputers.devices) { running, active, devices ->
+            val peer = when {
+                active?.auth == null -> active?.peer
+                devices.isEmpty() -> null
+                devices.size == 1 -> devices.first().name
+                else -> active.peer
+            }
+            running to peer
         }
         emitAll(combine(
             connection, AgentState.paused, AgentState.control.working, activity, device.filterNotNull(),
