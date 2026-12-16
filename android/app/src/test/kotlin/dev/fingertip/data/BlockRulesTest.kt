@@ -56,7 +56,7 @@ class BlockRulesTest {
         assertTrue(BlockRules.isBlocked(alipay, "支付宝", choices))
         assertTrue(BlockRules.isBlocked(edge, "Edge", choices))
         assertFalse(BlockRules.isBlocked(edge, "Edge", choices.with(edge, false)))
-        for (pkg in listOf("dev.fingertip", "com.android.settings", "com.android.systemui")) {
+        for (pkg in listOf("dev.fingertip", "dev.fingertip.localtest", "com.android.settings", "com.android.systemui")) {
             assertTrue(BlockRules.isBlocked(pkg, pkg, choices.with(pkg, false)))
         }
         val changedBack = choices.with(alipay, blocked = true)

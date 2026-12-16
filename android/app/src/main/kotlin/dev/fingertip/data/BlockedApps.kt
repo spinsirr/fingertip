@@ -48,7 +48,7 @@ object BlockRules {
     private val BANK_WORDS = listOf("bank", "银行")
 
     fun protected(packageName: String, label: String): Boolean =
-        packageName in setOf("dev.fingertip", "com.android.systemui", "com.android.settings",
+        packageName in setOf("dev.fingertip", "dev.fingertip.localtest", "com.android.systemui", "com.android.settings",
             "com.android.permissioncontroller", "com.google.android.permissioncontroller") ||
             packageName.isBlank() ||
             packageName in PAYMENT_PACKAGES ||

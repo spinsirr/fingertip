@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">Fingertip</string>
+    <string name="app_name">Fingertip Test</string>
     <string name="accessibility_description">Authorized computers on the same tailnet can control this phone one at a time. They can read the screen, take screenshots, tap, swipe, type, press Back and Home, and open apps. Turn this service off to stop all control. Stop Direct MCP to revoke access.</string>
 
     <string name="menu_more">More options</string>
