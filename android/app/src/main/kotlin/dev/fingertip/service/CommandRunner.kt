@@ -73,8 +73,11 @@ class CommandRunner(private val service: AccessibilityService) {
     private val keyguard = service.getSystemService(KeyguardManager::class.java)
     private val lockScreen = LockScreen(service)
     private val approval = PhoneApproval(service)
+    private val glow = EdgeGlow(service)
     private var running = false
     private var windowId: Int? = null
+
+    internal suspend fun watchGlow() = glow.watch(approval.showing)
 
     private fun requireControl() {
         if (AgentState.control.working.value == null) throw CommandException(ErrorCode.PAUSED, "Control ended.")
@@ -443,7 +446,7 @@ class CommandRunner(private val service: AccessibilityService) {
     private suspend fun gesture(path: Path, durationMs: Long) {
         requireControl()
         if (service.windows.any { it.type == AccessibilityWindowInfo.TYPE_INPUT_METHOD ||
-                it.type == AccessibilityWindowInfo.TYPE_ACCESSIBILITY_OVERLAY }) sensitive()
+                (it.type == AccessibilityWindowInfo.TYPE_ACCESSIBILITY_OVERLAY && !glow.owns(it)) }) sensitive()
         val area = Rect()
         val root = service.rootInActiveWindow ?: sensitive()
         if (root.windowId != windowId || BlockedApps.isBlocked(root.packageName.toString())) sensitive()

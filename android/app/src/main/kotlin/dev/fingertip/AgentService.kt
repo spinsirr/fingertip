@@ -32,6 +32,7 @@ class AgentService : AccessibilityService() {
 
     override fun onServiceConnected() {
         runner = CommandRunner(this)
+        scope.launch { runner.watchGlow() }
         AgentState.serviceRunning.value = true
         scope.launch {
             AgentState.awaitReady()

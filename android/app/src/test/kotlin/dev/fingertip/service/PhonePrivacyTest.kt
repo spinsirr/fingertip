@@ -5,7 +5,9 @@ import android.app.Application
 import android.os.Looper
 import android.app.KeyguardManager
 import android.text.InputType
+import android.view.WindowManager.LayoutParams
 import android.view.accessibility.AccessibilityNodeInfo
+import android.view.inspector.WindowInspector
 import dev.fingertip.AgentService
 import dev.fingertip.data.Action
 import dev.fingertip.data.ActionKind
@@ -13,6 +15,10 @@ import dev.fingertip.data.AgentState
 import dev.fingertip.data.BlockedApps
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.async
+import kotlinx.coroutines.cancelAndJoin
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import org.robolectric.shadows.ShadowAlertDialog
 import dev.fingertip.data.ErrorCode
@@ -31,6 +37,38 @@ import org.robolectric.annotation.Config
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [36], application = Application::class)
 class PhonePrivacyTest {
+    @OptIn(kotlinx.coroutines.ExperimentalCoroutinesApi::class)
+    @Test
+    fun glowFollowsControlAndNeverTakesFocusOrTouch() = runTest {
+        val service = Robolectric.buildService(AgentService::class.java).create().get()
+        val review = MutableStateFlow(false)
+        val watcher = launch { EdgeGlow(service).watch(review) }
+        fun edges() = WindowInspector.getGlobalWindowViews().filterIsInstance<EdgeGlowView>()
+        runCurrent()
+        assertTrue(edges().isEmpty())
+        AgentState.control.begin("test") { Action(atMillis = 1, kind = ActionKind.Tap, description = "Tap") }
+        try {
+            runCurrent()
+            val view = edges().single()
+            val params = view.layoutParams as LayoutParams
+            assertTrue(params.flags and LayoutParams.FLAG_NOT_TOUCHABLE != 0)
+            assertTrue(params.flags and LayoutParams.FLAG_NOT_FOCUSABLE != 0)
+            assertFalse(view.awaitingApproval)
+            review.value = true
+            runCurrent()
+            assertTrue(edges().single().awaitingApproval)
+            AgentState.control.setPaused(true)
+            runCurrent()
+            shadowOf(Looper.getMainLooper()).idleFor(java.time.Duration.ofSeconds(1))
+            assertTrue(edges().isEmpty())
+        } finally {
+            watcher.cancelAndJoin()
+            AgentState.control.finish()
+            AgentState.control.disconnected()
+            AgentState.control.setPaused(false)
+        }
+    }
+
     @Test
     fun passwordFlagsAndHintsIndependentlyBlockAField() {
         val field = AccessibilityNodeInfo()
@@ -75,19 +113,23 @@ class PhonePrivacyTest {
                 runCatching { review.request("example.notes", "Delete note") }
             }
             val first = ask()
+            assertTrue(review.showing.value)
             val dialog = ShadowAlertDialog.getLatestAlertDialog()
             dialog.getButton(AlertDialog.BUTTON_POSITIVE).performClick()
             shadowOf(Looper.getMainLooper()).idle()
             first.await().getOrThrow()
+            assertFalse(review.showing.value)
             assertFalse(dialog.isShowing)
 
             val denied = ask()
             ShadowAlertDialog.getLatestAlertDialog().getButton(AlertDialog.BUTTON_NEGATIVE).performClick()
             shadowOf(Looper.getMainLooper()).idle()
             assertEquals(ErrorCode.DECLINED, (denied.await().exceptionOrNull() as CommandException).code)
+            assertFalse(review.showing.value)
 
             val expired = ask()
             assertEquals(ErrorCode.DECLINED, (expired.await().exceptionOrNull() as CommandException).code)
+            assertFalse(review.showing.value)
             assertFalse(ShadowAlertDialog.getLatestAlertDialog().isShowing)
         } finally {
             AgentState.control.finish()

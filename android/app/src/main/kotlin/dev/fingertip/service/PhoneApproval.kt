@@ -11,10 +11,15 @@ import dev.fingertip.data.AgentState
 import dev.fingertip.data.ErrorCode
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.withTimeoutOrNull
 
 /** One local decision per request. The runner rejects all incoming commands until this returns. */
 internal class PhoneApproval(private val service: AccessibilityService) {
+    private val _showing = MutableStateFlow(false)
+    val showing = _showing.asStateFlow()
+
     suspend fun request(app: String, action: String, image: Bitmap? = null) {
         val answer = CompletableDeferred<Boolean>()
         val prompt = AlertDialog.Builder(service, android.R.style.Theme_Material_Light_Dialog_Alert)
@@ -37,6 +42,7 @@ internal class PhoneApproval(private val service: AccessibilityService) {
         val keyguard = service.getSystemService(KeyguardManager::class.java)
         val approved = try {
             dialog.show()
+            _showing.value = true
             dialog.getButton(AlertDialog.BUTTON_POSITIVE).filterTouchesWhenObscured = true
             withTimeoutOrNull(10_000) {
                 while (!answer.isCompleted) {
@@ -46,6 +52,7 @@ internal class PhoneApproval(private val service: AccessibilityService) {
                 answer.await()
             }
         } finally {
+            _showing.value = false
             dialog.dismiss()
         }
         if (approved != true) throw CommandException(ErrorCode.DECLINED, "No approval was given on the phone.")
