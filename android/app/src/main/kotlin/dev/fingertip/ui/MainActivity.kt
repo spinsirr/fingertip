@@ -5,6 +5,7 @@ import android.content.ActivityNotFoundException
 import android.content.ComponentName
 import android.content.Intent
 import android.net.Uri
+import android.os.Build
 import android.os.Bundle
 import android.provider.Settings
 import android.util.Log
@@ -116,6 +117,10 @@ class MainActivity : ComponentActivity() {
         val intent = when (setting) {
             ConnectionSetting.Tailscale -> return openTailscale()
             ConnectionSetting.Accessibility -> return openAccessibility()
+            ConnectionSetting.Language -> {
+                if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) return
+                Intent(Settings.ACTION_APP_LOCALE_SETTINGS, Uri.fromParts("package", packageName, null))
+            }
             ConnectionSetting.TailscaleBattery -> {
                 if (device.tailscale == Tailscale.Missing) return openTailscale()
                 device.batteryPage(target)

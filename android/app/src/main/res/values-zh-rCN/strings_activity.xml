@@ -1,0 +1,47 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="activity_title">近期活动记录</string>
+    <string name="activity_see_all">查看全部 ›</string>
+    <string name="activity_screen_reads">读取屏幕</string>
+    <string name="activity_screenshots">截屏</string>
+    <string name="activity_app_lists">获取应用列表</string>
+    <string name="activity_clear">清空</string>
+    <string name="activity_clear_title">清空活动记录？</string>
+    <string name="activity_clear_text">这会删除助手在这部手机上的所有操作记录。清空后无法恢复。</string>
+    <string name="activity_cancel">取消</string>
+    <string name="activity_kept">记录在这部手机上保留 7 天</string>
+    <string name="activity_filter_empty">最近 7 天没有此类记录</string>
+    <string name="activity_filter_all">全部</string>
+    <string name="activity_filter_recent">最近</string>
+    <string name="activity_filter_changes">更改</string>
+    <string name="activity_filter_screen_views">查看屏幕</string>
+    <string name="activity_filter_problems">问题</string>
+    <string name="activity_agent_unknown">助手</string>
+    <string name="activity_app_unknown">未知应用</string>
+    <string name="activity_time_range">%1$s – %2$s</string>
+    <string name="activity_yesterday">昨天 %1$s</string>
+    <string name="activity_time_days">%1$d 天前</string>
+    <string name="activity_separator">" · "</string>
+    <string name="activity_reason_paused">当时已暂停控制</string>
+    <string name="activity_blocked">已阻止%1$s</string>
+    <string name="activity_blocked_attempts">已阻止 %1$d 次尝试</string>
+    <string name="activity_failed">%1$s失败</string>
+
+    <string name="activity_kind_tap">点按</string>
+    <string name="activity_kind_swipe">滑动</string>
+    <string name="activity_kind_scroll">滚动</string>
+    <string name="activity_kind_type">输入文字</string>
+    <string name="activity_kind_key">按键</string>
+    <string name="activity_kind_launch">打开应用</string>
+    <string name="activity_kind_read_screen">读取屏幕</string>
+    <string name="activity_kind_screenshot">截屏</string>
+    <string name="activity_kind_list_apps">获取应用列表</string>
+    <string name="activity_kind_other">执行命令</string>
+
+    <plurals name="activity_actions">
+        <item quantity="other">%d 次操作</item>
+    </plurals>
+    <plurals name="activity_problems">
+        <item quantity="other">%d 个问题</item>
+    </plurals>
+</resources>

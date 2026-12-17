@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="tile_on">已开启 · 点按暂停</string>
+    <string name="tile_paused">已暂停 · 点按恢复</string>
+    <string name="tile_inactive">Direct MCP 已关闭</string>
+    <string name="tile_service_off">屏幕控制已关闭</string>
+
+    <string name="working_channel">助手正在操作</string>
+    <string name="working_channel_description">显示哪个助手正在使用这部手机。</string>
+    <string name="working_title">%1$s 正在使用这部手机</string>
+    <string name="working_text">上次操作：在 %2$s 中%1$s</string>
+    <string name="working_pause">暂停</string>
+    <string name="working_open">打开</string>
+</resources>

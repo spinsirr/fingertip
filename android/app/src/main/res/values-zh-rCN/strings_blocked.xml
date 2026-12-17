@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="menu_blocked_apps">应用访问权限</string>
+    <string name="blocked_back">‹ 应用访问权限</string>
+    <string name="blocked_back_description">返回</string>
+    <string name="blocked_intro">选择允许已授权的电脑读取和操作的应用。助手可能会将屏幕内容发送给其 AI 服务提供商。</string>
+    <string name="blocked_section_blocked">已关闭</string>
+    <string name="blocked_section_other">已允许</string>
+    <string name="blocked_footer">为保护 Fingertip、系统控件和已识别的银行及支付应用，这些应用和控件的开关无法开启。</string>
+
+    <string name="activity_kept_out">已阻止助手访问</string>
+    <string name="activity_reason_blocked_app">不允许访问 %1$s</string>
+    <string name="lock_notifications">锁屏通知</string>
+    <string name="lock_notifications_detail">分享锁屏上可见的通知预览，仅限已允许的应用。连接且控制功能开启时，助手始终可以读取时间和电量。</string>
+</resources>

@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
@@ -33,6 +34,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.window.Dialog
 import dev.chrisbanes.haze.HazeState
 import dev.fingertip.R
 import dev.fingertip.ui.components.ActionButton
@@ -97,16 +99,23 @@ internal fun KeepConnectedScreen(
                     ) { onOpen(ConnectionSetting.BackgroundWindows) }
                 }
             }
-            ActionButton(palette, { explain = !explain }, Modifier.fillMaxWidth()) {
+            ActionButton(palette, { explain = true }, Modifier.fillMaxWidth()) {
                 Text(stringResource(R.string.connection_why), modifier = Modifier.weight(1f), fontSize = 15.sp)
-                Text(if (explain) "−" else "+", fontSize = 20.sp)
+                Text("›", fontSize = 20.sp)
             }
             if (explain) {
-                GlassCard(haze, palette) {
-                    Text(
-                        stringResource(if (device.xiaomi) R.string.connection_why_xiaomi else R.string.connection_why_android),
-                        color = palette.text, fontSize = 14.sp, lineHeight = 22.sp, modifier = Modifier.padding(vertical = 6.dp),
-                    )
+                Dialog(onDismissRequest = { explain = false }) {
+                    Column(
+                        Modifier.background(palette.ground, RoundedCornerShape(28.dp)).fadingVerticalScroll().padding(22.dp),
+                        verticalArrangement = Arrangement.spacedBy(14.dp),
+                    ) {
+                        Text(stringResource(R.string.connection_why), color = palette.text, fontSize = 19.sp, fontWeight = FontWeight.Medium)
+                        Text(
+                            stringResource(if (device.xiaomi) R.string.connection_why_xiaomi else R.string.connection_why_android),
+                            color = palette.text, fontSize = 15.sp, lineHeight = 23.sp,
+                        )
+                        ActionButton(palette, stringResource(R.string.close), { explain = false }, wide = true)
+                    }
                 }
             }
             Spacer(Modifier.height(4.dp))
@@ -136,6 +145,8 @@ private fun BatteryRow(palette: Palette, unrestricted: Boolean, xiaomi: Boolean,
             xiaomi -> stringResource(R.string.connection_battery_xiaomi)
             else -> stringResource(R.string.connection_battery_android)
         },
+        action = if (unrestricted) R.string.connection_check else R.string.connection_settings,
+        showAction = !unrestricted || xiaomi,
         onClick = onClick,
     )
 }
@@ -147,6 +158,7 @@ private fun CheckRow(
     ready: Boolean?,
     hint: String? = null,
     action: Int = R.string.connection_settings,
+    showAction: Boolean = ready != true,
     onClick: () -> Unit,
 ) {
     Row(Modifier.fillMaxWidth().padding(vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -165,6 +177,6 @@ private fun CheckRow(
             Text(label, color = palette.text, fontSize = 15.sp, lineHeight = 21.sp)
             if (hint != null) Text(hint, color = palette.muted, fontSize = 13.sp, lineHeight = 19.sp)
         }
-        if (ready != true) ActionButton(palette, stringResource(action), onClick)
+        if (showAction) ActionButton(palette, stringResource(action), onClick)
     }
 }

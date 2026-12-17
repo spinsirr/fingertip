@@ -1,0 +1,28 @@
+<resources>
+    <string name="direct_title">Direct MCP · 测试版</string>
+    <string name="direct_intro">使用六位数字配对码配对电脑，或手动设置临时访问。</string>
+    <string name="direct_need_service">请先连接 Tailscale 并开启无障碍服务。</string>
+    <string name="direct_failure">直接访问已停止。请检查 Tailscale 连接、MagicDNS、电脑地址和端口 8766。</string>
+    <string name="direct_setup">手动开启 1 小时访问权限</string>
+    <string name="direct_on">已允许 %1$s 访问。访问权限将在开启 1 小时后失效。</string>
+    <string name="direct_show">显示连接详情</string>
+    <string name="direct_stop">停止访问并撤销令牌</string>
+    <string name="direct_consent">输入你信任的电脑的 Tailscale IPv4 地址（100.x.x.x）。开启后的 1 小时内，任何在该电脑上持有令牌的人都能读取和操作你允许的应用，也能请求获取锁屏摘要。助手可能会将结果发送给其 AI 服务提供商。分享令牌前，请检查「应用访问权限」。</string>
+    <string name="direct_peer">电脑的 Tailscale IPv4 地址</string>
+    <string name="direct_start">开启 1 小时</string>
+    <string name="direct_help">在客户端设置中填入此 Streamable HTTP URL 和 Bearer 令牌。请勿在聊天中发送令牌或将其写入日志。停止直接访问后，令牌即失效。</string>
+    <string name="pair_title">配对电脑</string>
+    <string name="pair_instructions">在电脑上运行 %1$s。选择这部手机，然后输入配对码。</string>
+    <string name="pair_timeout">%1$d:%2$02d 后失效 · %3$s</string>
+    <plurals name="pair_attempts">
+        <item quantity="other">还可尝试 %d 次</item>
+    </plurals>
+    <string name="pair_show">显示手机地址</string>
+    <string name="pair_hide">隐藏手机地址</string>
+    <string name="pair_warning">请勿在聊天中发送配对码。开启访问后，这台电脑可以使用你允许的应用并读取锁屏摘要。</string>
+    <string name="paired_start">开启配对访问</string>
+    <string name="paired_on">配对访问已开启。只有你信任的电脑才能访问你允许的应用。你可以在下方撤销授权。</string>
+    <string name="paired_stop">关闭配对访问</string>
+    <string name="paired_forget">撤销这台电脑的访问权限</string>
+    <string name="revoke_failed">无法保存更改。请停止访问后重试。</string>
+</resources>

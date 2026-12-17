@@ -4,7 +4,7 @@ import android.content.Intent
 import android.net.Uri
 import android.provider.Settings
 
-enum class ConnectionSetting { Tailscale, Accessibility, TailscaleBattery, FingertipBattery, Autostart, BackgroundWindows }
+enum class ConnectionSetting { Tailscale, Accessibility, TailscaleBattery, FingertipBattery, Autostart, BackgroundWindows, Language }
 
 internal const val XIAOMI_SECURITY = "com.miui.securitycenter"
 

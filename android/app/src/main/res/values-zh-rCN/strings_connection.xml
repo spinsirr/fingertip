@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="keep_connected">保持连接</string>
-    <string name="connection_intro">连接 Tailscale 并开启无障碍服务后，就可以配对。其他设置可按需开启。</string>
+    <string name="connection_intro">配对需要 Tailscale 和无障碍服务。其他设置可选。</string>
     <string name="connection_optional">可选的后台运行设置</string>
     <string name="connection_done">完成</string>
     <string name="connection_check">查看</string>

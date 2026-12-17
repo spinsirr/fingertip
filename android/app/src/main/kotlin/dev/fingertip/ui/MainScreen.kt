@@ -1,5 +1,6 @@
 package dev.fingertip.ui
 
+import android.os.Build
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedContentTransitionScope.SlideDirection
 import androidx.compose.animation.AnimatedVisibility
@@ -98,6 +99,9 @@ fun MainScreen(
     var guideOpen by rememberSaveable { mutableStateOf(state.showConnectionGuide) }
 
     val tailscale = state.device.tailscale
+    val onLanguage: (() -> Unit)? = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+        { onOpenSetting(ConnectionSetting.Language) }
+    } else null
     val colors = when (state.screen) {
         Screen.Setup -> SetupColors
         Screen.Connected -> ConnectedColors
@@ -112,6 +116,7 @@ fun MainScreen(
             ConnectedScreens(
                 haze, palette, state, screen, onPause, onActivityFilter, onClearActivity,
                 onMenu = { menuOpen = true },
+                onLanguage = onLanguage,
                 onGuide = { guideOpen = true },
                 onAbout = { aboutOpen = true },
             )
@@ -176,6 +181,7 @@ fun MainScreen(
         AnimatedVisibility(menuOpen, enter = fadeIn(), exit = fadeOut()) {
             Menu(
                 haze, palette,
+                onLanguage = onLanguage,
                 onGuide = { guideOpen = true },
                 onActivity = { activityOpen = true }, onBlockedApps = { blockedOpen = true }, onAbout = { aboutOpen = true }, onClose = { menuOpen = false },
             )
@@ -213,6 +219,7 @@ private fun ConnectedScreens(
     onActivityFilter: (ActivityFilter) -> Unit,
     onClearActivity: () -> Unit,
     onMenu: () -> Unit,
+    onLanguage: (() -> Unit)?,
     onGuide: () -> Unit,
     onAbout: () -> Unit,
 ) {
@@ -261,6 +268,7 @@ private fun ConnectedScreens(
                     Spacer(Modifier.height(12.dp))
                     GlassCard(haze, palette) {
                         SettingsRow(palette, stringResource(R.string.keep_connected), onGuide)
+                        if (onLanguage != null) SettingsRow(palette, stringResource(R.string.app_language), onLanguage)
                         SettingsRow(palette, stringResource(R.string.about_fingertip), onAbout)
                     }
                 }
@@ -373,6 +381,7 @@ private fun TopRow(palette: Palette, onMenu: () -> Unit) {
 private fun AnimatedVisibilityScope.Menu(
     haze: HazeState,
     palette: Palette,
+    onLanguage: (() -> Unit)?,
     onGuide: () -> Unit,
     onActivity: () -> Unit,
     onBlockedApps: () -> Unit,
@@ -405,6 +414,10 @@ private fun AnimatedVisibilityScope.Menu(
             MenuItem(palette, stringResource(R.string.open_activity)) {
                 onClose()
                 onActivity()
+            }
+            if (onLanguage != null) MenuItem(palette, stringResource(R.string.app_language)) {
+                onClose()
+                onLanguage()
             }
             MenuItem(palette, stringResource(R.string.menu_about)) {
                 onClose()
