@@ -1,6 +1,6 @@
 # Fingertip privacy notice
 
-Fingertip lets an AI agent on an authorized computer read and use apps on your Android phone. Fingertip allows access to all ordinary apps by default, including apps you install later. Protected apps and apps you already blocked stay blocked. Before connecting, open **App access** and turn off access to apps you want to keep private. Keep work data, health information, identity documents, passwords, verification codes and payments private. Filters can miss content.
+Fingertip lets an AI agent on an authorized computer read and use apps on your Android phone. Fingertip allows access to all ordinary apps by default, including apps you install later. This includes ordinary screens in Fingertip and Android Settings. Protected apps and apps you already blocked stay blocked. Before connecting, open **App access** and turn off access to apps you want to keep private. Keep work data, health information, identity documents, passwords, verification codes and payments private. Filters can miss content.
 
 ## What your agent can see and do
 
@@ -12,7 +12,7 @@ Fingertip lets an AI agent on an authorized computer read and use apps on your A
 | Allow once for an image | A screenshot of the active app window on Android 14 or later |
 | Pause or turn off Accessibility | No new screen reads or actions. An authorized computer may still have device and connection information. |
 
-Each client you authorize uses the same app settings. Fingertip uses Android Accessibility for screen content and actions. It checks for sensitive fields and text, omits editable values and stops on suspected sensitive screens. Recognized actions such as sending, deleting and submitting need your approval on the phone. Only approve actions you understand. An app can give a control a misleading label or change what it does.
+Each client you authorize uses the same app settings. Fingertip uses Android Accessibility for screen content and actions. It checks for sensitive fields and text, omits editable values and stops on suspected sensitive screens. Fingertip blocks system controls, Android permission dialogs and known banking and payment apps. Routine swipes and taps can run without a prompt. Fingertip asks for approval on your phone when it recognizes actions such as sending, deleting or submitting. Only approve actions you understand. An app can give a control a misleading label or change what it does.
 
 ## Where data goes
 

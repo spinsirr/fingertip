@@ -20,13 +20,14 @@ class BlockedAppsTest {
     fun upgradingKeepsExplicitBlocksAndAllowsNewApps() {
         val context = ApplicationProvider.getApplicationContext<Application>()
         val prefs = context.getSharedPreferences("blocked_apps", Context.MODE_PRIVATE)
-        prefs.edit().putStringSet("blocked", setOf("example.private"))
+        prefs.edit().putStringSet("blocked", setOf("example.private", "dev.fingertip"))
             .putStringSet("grants_v2", setOf("example.notes")).apply()
         BlockedApps.init(context)
         assertTrue(BlockedApps.isBlocked("example.private"))
         assertFalse(BlockedApps.isBlocked("example.notes"))
         assertFalse(BlockedApps.isBlocked("example.new"))
-        assertTrue(BlockedApps.isBlocked("com.android.settings"))
+        assertTrue(BlockedApps.isBlocked("dev.fingertip"))
+        assertFalse(BlockedApps.isBlocked("com.android.settings"))
         assertFalse(BlockedApps.choices.value.lockNotifications)
     }
 

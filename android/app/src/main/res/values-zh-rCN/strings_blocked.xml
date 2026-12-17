@@ -3,10 +3,10 @@
     <string name="menu_blocked_apps">应用访问权限</string>
     <string name="blocked_back">‹ 应用访问权限</string>
     <string name="blocked_back_description">返回</string>
-    <string name="blocked_intro">已授权的电脑默认可以读取和操作所有普通应用，包括新安装的应用。受保护的应用和你已关闭访问的应用仍无法访问。助手可能会将屏幕内容发送给其 AI 服务提供商。</string>
+    <string name="blocked_intro">默认允许已授权的电脑使用普通应用，包括新安装的应用。Fingertip 和 Android 设置的普通页面也可访问。助手可能将屏幕内容发送给 AI 服务商。</string>
     <string name="blocked_section_blocked">已关闭</string>
     <string name="blocked_section_other">已允许</string>
-    <string name="blocked_footer">为保护 Fingertip、系统控件和已识别的银行及支付应用，这些应用和控件的开关无法开启。</string>
+    <string name="blocked_footer">助手无法访问系统控件、权限弹窗、已识别的银行和支付应用，以及你已关闭访问的应用。</string>
 
     <string name="activity_kept_out">已阻止助手访问</string>
     <string name="activity_reason_blocked_app">不允许访问 %1$s</string>

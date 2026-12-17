@@ -9,6 +9,7 @@ import dev.fingertip.data.BlockRules
 import dev.fingertip.data.BlockedApps
 import dev.fingertip.data.ErrorCode
 import dev.fingertip.data.Protocol
+import dev.fingertip.mcp.DirectMcp
 import android.accessibilityservice.GestureDescription
 import android.app.KeyguardManager
 import android.content.Intent
@@ -24,6 +25,7 @@ import android.os.Bundle
 import android.os.SystemClock
 import android.util.Base64
 import android.view.Display
+import android.view.ViewConfiguration
 import android.view.WindowManager
 import android.view.accessibility.AccessibilityEvent
 import android.view.accessibility.AccessibilityNodeInfo
@@ -137,14 +139,19 @@ class CommandRunner(private val service: AccessibilityService) {
         "ui_tree" -> JSONObject().put("tree", readTree(args.optBoolean("bounds", false)))
         "tap" -> act { tap(args) }
         "swipe" -> act {
-            confirm(service.getString(R.string.review_swipe, args.int("x1"), args.int("y1"), args.int("x2"), args.int("y2")))
-            gesture(
-                Path().apply {
-                    moveTo(args.int("x1").toFloat(), args.int("y1").toFloat())
-                    lineTo(args.int("x2").toFloat(), args.int("y2").toFloat())
-                },
-                args.optInt("ms", 300).toLong(),
-            )
+            val x1 = args.int("x1")
+            val y1 = args.int("y1")
+            val x2 = args.int("x2")
+            val y2 = args.int("y2")
+            val duration = args.optInt("ms", SCROLL_SWIPE_MS.toInt()).toLong()
+            if (ownerReview() || duration >= ViewConfiguration.getLongPressTimeout() ||
+                !ScreenPrivacy.directSwipe(tree, x1, y1, x2, y2, ViewConfiguration.get(service).scaledTouchSlop)) {
+                confirm(service.getString(R.string.review_swipe, x1, y1, x2, y2))
+            }
+            gesture(Path().apply {
+                moveTo(x1.toFloat(), y1.toFloat())
+                lineTo(x2.toFloat(), y2.toFloat())
+            }, duration)
             JSONObject()
         }
         "scroll" -> scroll(args)
@@ -390,11 +397,14 @@ class CommandRunner(private val service: AccessibilityService) {
         val root = roots.singleOrNull { it.windowId == active.windowId } ?: sensitive()
         val app = root.packageName?.toString() ?: sensitive()
         if (BlockedApps.isBlocked(app)) return withheldTree()
+        val session = DirectMcp.active.value
+        if (app == service.packageName && session?.auth?.window?.value != null) sensitive()
         val listed = ArrayList<UiNode>()
         val found = ArrayList<AccessibilityNodeInfo>()
         val rect = Rect()
         fun walk(node: AccessibilityNodeInfo, parent: Int?, depth: Int) {
-            if (node.isVisibleToUser && (node.packageName?.toString() != app || ScreenPrivacy.restricted(node))) sensitive()
+            if (node.isVisibleToUser && (node.packageName?.toString() != app || ScreenPrivacy.restricted(node) ||
+                    session?.token?.let { node.text?.contains(it) == true || node.contentDescription?.contains(it) == true } == true)) sensitive()
             var childParent = parent
             var childDepth = depth
             if (node.isVisibleToUser && isListed(node)) {
@@ -500,6 +510,13 @@ class CommandRunner(private val service: AccessibilityService) {
             ScreenPrivacy.restricted(node)) sensitive()
     }
 
+    private fun ownerReview(): Boolean = BlockRules.requiresOwnerReview(header().packageName ?: sensitive())
+
+    private fun riskyResource(target: UiNode): Boolean {
+        val name = node(target.id).viewIdResourceName?.substringAfterLast('/') ?: return false
+        return ScreenPrivacy.confirmTap(name, long = false, gesture = false)
+    }
+
     private suspend fun tap(args: JSONObject): JSONObject {
         val long = args.optBoolean("long", false)
         val defaultMs = if (long) LONG_PRESS_MS else TAP_MS
@@ -510,8 +527,14 @@ class CommandRunner(private val service: AccessibilityService) {
         }
         val review = if (long) R.string.review_long else R.string.review_tap
         if (hasPoint) {
-            confirm(service.getString(review, "(${args.int("x")}, ${args.int("y")})"))
-            tapAt(args.int("x"), args.int("y"), ms)
+            val x = args.int("x")
+            val y = args.int("y")
+            val target = ScreenPrivacy.directTap(tree, x, y)
+            if (ownerReview() || long || ms >= ViewConfiguration.getLongPressTimeout() ||
+                target == null || riskyResource(target)) {
+                confirm(service.getString(review, "($x, $y)"))
+            }
+            tapAt(x, y, ms)
             return JSONObject()
         }
         val target = if (args.has("id")) {
@@ -526,9 +549,12 @@ class CommandRunner(private val service: AccessibilityService) {
         val actionNode = target.actionNode
         val label = listOfNotNull(target.matched.text, target.matched.desc, actionNode?.text, actionNode?.desc)
             .distinct().joinToString(" ").trim()
-        val resource = actionNode?.let { node(it.id).viewIdResourceName?.substringAfterLast('/') }
-        if (ScreenPrivacy.confirmTap(label, long, actionNode == null) ||
-            (resource != null && ScreenPrivacy.confirmTap(resource, false, false))) {
+        val navigation = actionNode != null && !actionNode.checkable &&
+            header().packageName == service.packageName &&
+            listOf(R.string.home, R.string.open_activity, R.string.menu_blocked_apps, R.string.settings,
+                R.string.keep_connected, R.string.about_fingertip).any { service.getString(it) == label }
+        if ((ownerReview() && !navigation) || ScreenPrivacy.confirmTap(label, long, actionNode == null) ||
+            (actionNode != null && riskyResource(actionNode))) {
             confirm(service.getString(review, label.ifBlank { "item #${target.matched.id}" }.take(120)))
         }
         val info = node((actionNode ?: target.matched).id)
@@ -614,6 +640,10 @@ class CommandRunner(private val service: AccessibilityService) {
                     }
                     ScrollChoice.End -> false
                     ScrollChoice.Swipe -> {
+                        if (ownerReview()) {
+                            val line = UiTree.scrollSwipe(Bounds(rect.left, rect.top, rect.right, rect.bottom), direction)
+                            confirm(service.getString(R.string.review_swipe, line.x1, line.y1, line.x2, line.y2))
+                        }
                         gesture(scrollPath(rect, direction), SCROLL_SWIPE_MS)
                         swiped = true
                         true
@@ -648,7 +678,8 @@ class CommandRunner(private val service: AccessibilityService) {
         }
     }
 
-    private fun type(text: String, nodeId: Int?): JSONObject {
+    private suspend fun type(text: String, nodeId: Int?): JSONObject {
+        if (ownerReview()) confirm(service.getString(R.string.review_type))
         val target = if (nodeId != null) {
             node(nodeId)
         } else {

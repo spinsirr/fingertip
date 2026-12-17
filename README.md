@@ -21,7 +21,7 @@ Fingertip lets an MCP client read and interact with real Android apps. You can b
 | Locked | Read time, available battery level and display metadata. You can opt in to visible notification previews from allowed apps. Controls and screenshots are disabled. |
 | Screenshot requested | Review each image before sharing it on Android 14+. Screens with editable fields are excluded. |
 
-Fingertip allows access to all ordinary apps by default, including apps you install later. Protected apps and apps you already blocked stay blocked. Each new connection uses the same settings. Filters can miss sensitive content, so keep sensitive apps off. Your assistant may send screen text and approved images to its AI provider. See [what is stored and how to remove it](PRIVACY.md).
+Fingertip allows access to all ordinary apps by default, including apps you install later. This includes ordinary screens in Fingertip and Android Settings. Protected apps and apps you already blocked stay blocked. Each new connection uses the same settings. Filters can miss sensitive content, so keep sensitive apps off. Your assistant may send screen text and approved images to its AI provider. See [what is stored and how to remove it](PRIVACY.md).
 
 ## Get started
 

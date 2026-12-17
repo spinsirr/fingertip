@@ -52,8 +52,11 @@ object BlockRules {
     )
     private val BANK_WORDS = listOf("bank", "银行")
 
+    fun requiresOwnerReview(packageName: String): Boolean =
+        packageName == "dev.fingertip" || packageName == "com.android.settings"
+
     fun protected(packageName: String, label: String): Boolean =
-        packageName in setOf("dev.fingertip", "dev.fingertip.localtest", "com.android.systemui", "com.android.settings",
+        packageName in setOf("dev.fingertip.localtest", "com.android.systemui",
             "com.android.permissioncontroller", "com.google.android.permissioncontroller") ||
             packageName.isBlank() ||
             packageName in PAYMENT_PACKAGES ||

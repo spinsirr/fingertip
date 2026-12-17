@@ -51,12 +51,24 @@ class BlockRulesTest {
     }
 
     @Test
+    fun ownerReviewAppsAllowOrdinaryAccessUnlessBlocked() {
+        for (pkg in listOf("dev.fingertip", "com.android.settings")) {
+            assertTrue(BlockRules.requiresOwnerReview(pkg))
+            assertFalse(BlockRules.isBlocked(pkg, pkg, BlockChoices()))
+            assertTrue(BlockRules.isBlocked(pkg, pkg, BlockChoices().with(pkg, true)))
+            assertTrue(BlockRules.isBlocked(pkg, pkg, BlockChoices(grantsAfterRevocation = emptySet())))
+        }
+        assertFalse(BlockRules.requiresOwnerReview(edge))
+    }
+
+    @Test
     fun explicitBlocksAndProtectedAppsOverrideAccess() {
         val choices = BlockChoices().with(alipay, blocked = false).with(edge, blocked = true)
         assertTrue(BlockRules.isBlocked(alipay, "支付宝", choices))
         assertTrue(BlockRules.isBlocked(edge, "Edge", choices))
         assertFalse(BlockRules.isBlocked(edge, "Edge", choices.with(edge, false)))
-        for (pkg in listOf("dev.fingertip", "dev.fingertip.localtest", "com.android.settings", "com.android.systemui")) {
+        for (pkg in listOf("dev.fingertip.localtest", "com.android.systemui",
+            "com.android.permissioncontroller", "com.google.android.permissioncontroller")) {
             assertTrue(BlockRules.isBlocked(pkg, pkg, choices.with(pkg, false)))
         }
         val changedBack = choices.with(alipay, blocked = true)

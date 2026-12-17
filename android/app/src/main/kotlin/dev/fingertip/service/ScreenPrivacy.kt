@@ -48,6 +48,26 @@ internal object ScreenPrivacy {
     fun confirmTap(label: String, long: Boolean, gesture: Boolean): Boolean =
         long || gesture || label.isBlank() || risky.containsMatchIn(label)
 
+    private fun UiNode.contains(x: Int, y: Int) =
+        x in bounds.left until bounds.right && y in bounds.top until bounds.bottom
+
+    private fun UiNode.riskyTarget() = checkable ||
+        listOfNotNull(text, desc, hint).any { risky.containsMatchIn(it) }
+
+    fun directTap(nodes: List<UiNode>, x: Int, y: Int): UiNode? {
+        val hits = nodes.filter { it.contains(x, y) }
+        if (hits.any { it.riskyTarget() }) return null
+        return hits.singleOrNull { it.clickable }?.takeIf {
+            it.enabled && (!it.text.isNullOrBlank() || !it.desc.isNullOrBlank())
+        }
+    }
+
+    fun directSwipe(nodes: List<UiNode>, x1: Int, y1: Int, x2: Int, y2: Int, slop: Int): Boolean {
+        if (kotlin.math.hypot((x2 - x1).toDouble(), (y2 - y1).toDouble()) <= slop) return false
+        if (nodes.any { it.contains(x1, y1) && it.riskyTarget() }) return false
+        return nodes.any { it.scrollable && it.enabled && it.contains(x1, y1) && it.contains(x2, y2) }
+    }
+
     fun preview(app: String?, lines: List<String>, allowed: (String) -> Boolean): String? {
         if (app.isNullOrBlank() || !allowed(app) || restricted(app) || lines.isEmpty()) return null
         if (lines.any(::restricted) || restricted(lines.joinToString(" "))) return null

@@ -40,6 +40,24 @@ class ScreenPrivacyTest {
     }
 
     @Test
+    fun directGesturesNeedAnUnambiguousOrdinaryTarget() {
+        val area = Bounds(0, 0, 320, 640)
+        val tab = UiNode(0, null, 0, "Button", "Next", null, null, clickable = true, bounds = area)
+        val delete = tab.copy(id = 1, text = "删除")
+        assertEquals(tab, ScreenPrivacy.directTap(listOf(tab), 50, 60))
+        assertNull(ScreenPrivacy.directTap(listOf(tab), 320, 60))
+        assertNull(ScreenPrivacy.directTap(listOf(tab, delete), 50, 60))
+        assertNull(ScreenPrivacy.directTap(listOf(delete), 50, 60))
+        assertNull(ScreenPrivacy.directTap(listOf(tab.copy(text = null)), 50, 60))
+        assertNull(ScreenPrivacy.directTap(listOf(tab.copy(checkable = true)), 50, 60))
+        val list = tab.copy(clickable = false, scrollable = true)
+        assertTrue(ScreenPrivacy.directSwipe(listOf(list), 50, 500, 50, 140, 16))
+        assertFalse(ScreenPrivacy.directSwipe(listOf(list), 50, 500, 51, 499, 16))
+        assertFalse(ScreenPrivacy.directSwipe(listOf(list), 50, 500, 50, 650, 16))
+        assertFalse(ScreenPrivacy.directSwipe(listOf(list, delete), 50, 500, 50, 140, 16))
+    }
+
+    @Test
     fun irreversibleOrAmbiguousTapsNeedApproval() {
         for (label in listOf("Send", "Delete draft", "Submit", "发送", "删除", "提交", "确定", "", " ")) {
             assertTrue(label, ScreenPrivacy.confirmTap(label, long = false, gesture = false))

@@ -147,7 +147,7 @@ private val tools = listOf(
             "long" to Field.Flag, "ms" to Field.Duration)),
     Tool("scroll", "Scroll a list in an allowed app, optionally until text appears.",
         mapOf("direction" to Field.Direction, "id" to Field.Index, "untilText" to Field.Text), listOf("direction")),
-    Tool("swipe", "Swipe between screen pixels with on-phone approval.",
+    Tool("swipe", "Swipe between screen pixels. Some gestures require approval on the phone.",
         mapOf("x1" to Field.Pixel, "x2" to Field.Pixel, "y1" to Field.Pixel, "y2" to Field.Pixel, "ms" to Field.Duration),
         listOf("x1", "y1", "x2", "y2")),
 )

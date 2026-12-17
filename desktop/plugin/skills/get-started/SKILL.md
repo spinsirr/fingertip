@@ -3,7 +3,7 @@ name: get-started
 description: Guide an owner through local Android pairing or check a desktop connection.
 ---
 
-Explain that the assistant can use all ordinary apps by default, including newly installed apps. Protected apps and apps the owner blocked stay blocked. Screen text and approved images may reach the AI provider. Link to the [privacy notice](https://github.com/spinsirr/fingertip/blob/main/PRIVACY.md).
+Explain that the assistant can use all ordinary apps by default, including newly installed apps. This includes ordinary screens in Fingertip and Android Settings. Protected apps and apps the owner blocked stay blocked. Screen text and approved images may reach the AI provider. Link to the [privacy notice](https://github.com/spinsirr/fingertip/blob/main/PRIVACY.md).
 
 1. For an existing connection, check `phone_status` first. After stopping access, the owner can tap **Start paired access** and restart the MCP client without repeating pairing.
 2. For [first setup](https://github.com/spinsirr/fingertip#get-started), connect both devices to the same Tailscale network with MagicDNS. On Android, enable Fingertip Accessibility. Before connecting, turn off access to sensitive apps in **App access**. Then tap **Direct MCP → Pair a computer** and keep the dialog visible.
