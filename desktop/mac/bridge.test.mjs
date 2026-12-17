@@ -33,6 +33,8 @@ test("the menu only receives phone details and cannot replace another pairing wi
   const other = { ...phone, id: "different" };
   const pair = JSON.stringify({ action: "pair", phone: other, code: "001234" });
   assert.deepEqual(request(pair), { state: "failed", phone });
+  const stale = JSON.stringify({ ...JSON.parse(pair), replace: other });
+  assert.deepEqual(request(stale), { state: "failed", phone });
   assert.deepEqual(request(pair, ["invalid-argument"]), { state: "failed" });
   assert.deepEqual(request("private malformed input"), { state: "failed" });
   assert.equal(readFileSync(file, "utf8"), data);

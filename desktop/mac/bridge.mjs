@@ -31,8 +31,10 @@ async function handle({ action, phone: selected, code, replace }) {
   if (action === "pair") {
     if (typeof code !== "string" || !/^[0-9]{6}$/.test(code)) return { state: "failed" };
     selected = publicPhone(selected);
-    const changesPhone = previous && (previous.id ? previous.id !== selected.id : previous.ip !== selected.ip);
-    if (changesPhone && replace !== true) return { state: "failed", phone: previous };
+    // Only replace the phone that the owner confirmed in the dialog.
+    if (previous && (previous.id !== replace?.id || previous.ip !== replace?.ip)) {
+      return { state: "failed", phone: previous };
+    }
   }
 
   const network = discoveryStatus();

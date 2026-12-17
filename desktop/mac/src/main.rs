@@ -1,59 +1,30 @@
 mod bridge;
-mod panel;
+mod dialog;
 mod tray;
 
-use gpui::{
-    App, Application, Bounds, Global, WindowBackgroundAppearance, WindowBounds, WindowKind,
-    WindowOptions, point, prelude::*, px, size,
-};
-use panel::Panel;
-use tray::Tray;
+use objc2::runtime::ProtocolObject;
+use objc2_app_kit::NSApplication;
+use objc2_foundation::{MainThreadMarker, NSBundle};
+use std::sync::OnceLock;
 
-impl Global for Tray {}
-
-fn show(cx: &mut App) {
-    if !cx.windows().is_empty() {
-        return;
-    }
-    let width = 336.;
-    let (x, y) = cx.global::<Tray>().origin(width);
-    let bounds = Bounds::new(point(px(x), px(y)), size(px(width), px(344.)));
-    cx.open_window(
-        WindowOptions {
-            window_bounds: Some(WindowBounds::Windowed(bounds)),
-            titlebar: None,
-            kind: WindowKind::PopUp,
-            window_background: WindowBackgroundAppearance::Blurred,
-            is_movable: false,
-            is_resizable: false,
-            is_minimizable: false,
-            ..Default::default()
-        },
-        |window, cx| cx.new(|cx| Panel::new(window, cx)),
-    )
-    .expect("Cannot open the Fingertip menu");
-}
-
-fn toggle(cx: &mut App) {
-    if let Some(panel) = cx.windows().first() {
-        panel
-            .update(cx, |_, window, _| window.remove_window())
-            .expect("Close menu");
+fn tr(en: &'static str, zh: &'static str) -> &'static str {
+    static CHINESE: OnceLock<bool> = OnceLock::new();
+    if *CHINESE.get_or_init(|| {
+        NSBundle::mainBundle()
+            .preferredLocalizations()
+            .firstObject()
+            .is_some_and(|s| s.to_string().starts_with("zh-Hans"))
+    }) {
+        zh
     } else {
-        show(cx);
+        en
     }
 }
 
 fn main() {
-    let app = Application::new();
-    app.on_reopen(show);
-    app.run(|cx| {
-        let app = cx.to_async();
-        cx.set_global(Tray::new(move || {
-            if let Err(error) = app.update(toggle) {
-                eprintln!("Cannot toggle the Fingertip menu: {error}");
-            }
-        }));
-        show(cx);
-    });
+    let mtm = MainThreadMarker::new().expect("Start Fingertip on the main thread");
+    let app = NSApplication::sharedApplication(mtm);
+    let controller = tray::Controller::new(mtm);
+    app.setDelegate(Some(ProtocolObject::from_ref(&*controller)));
+    app.run();
 }

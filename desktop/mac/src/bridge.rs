@@ -37,12 +37,15 @@ pub struct Reply {
 #[serde(tag = "action", rename_all = "lowercase")]
 pub enum Request {
     Status,
-    Discover,
+    Discover {
+        #[serde(skip)]
+        manual: bool,
+    },
     Pair {
         phone: Phone,
         #[serde(serialize_with = "serialize_code")]
         code: Zeroizing<String>,
-        replace: bool,
+        replace: Option<Phone>,
     },
 }
 

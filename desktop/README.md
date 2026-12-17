@@ -2,7 +2,20 @@
 
 Android runs the tools. The CLI sends JSON-RPC to `/rpc` over Tailscale. The stdio adapter forwards MCP messages to `/mcp`, keeps the session ID in memory and closes the session on normal EOF. Both read the same connection settings. No Mac background service is needed.
 
-## Pair a computer
+## Mac menu bar
+
+The optional Mac app uses Rust and AppKit. It shares the CLI pairing and reads the phone status on demand. Quit the app without interrupting MCP clients.
+
+Use macOS 14.4 or later. Install Tailscale and Node.js 20.19 or later. The app checks `/opt/homebrew/bin/node` and `/usr/local/bin/node`.
+
+1. To build from source, install Rust, the Apple command line tools and `rsvg-convert`.
+2. Run `npm ci --prefix desktop` and `make -C desktop/mac app` from the repository root.
+3. Open `desktop/mac/target/Fingertip.app`. The local build uses an ad hoc signature.
+4. Select **Pair a Phone** from the menu bar. To enter an address, hold Option and select **Enter Phone Address**.
+5. On Android, tap **Direct MCP → Pair a computer**. Enter the code only in the Mac pairing dialog.
+6. Select **Check Connection**. Select the phone name for details. Restart your MCP client after pairing.
+
+## Pair a computer with the CLI
 
 Use Node.js 20.19+ on the computer. Connect both devices to the same trusted Tailscale network with MagicDNS. Follow the [Android setup guide](../README.md#get-started) and review app access before pairing.
 
