@@ -1,6 +1,7 @@
 package dev.fingertip.service
 
 import android.accessibilityservice.AccessibilityService
+import android.graphics.Path
 import android.graphics.PixelFormat
 import android.view.WindowManager
 import android.view.WindowManager.LayoutParams
@@ -36,6 +37,12 @@ internal class EdgeGlow(service: AccessibilityService) {
         }
     }
 
+    fun tap(x: Int, y: Int, durationMs: Long) = view.tap(x, y, durationMs)
+
+    fun trace(path: Path, durationMs: Long) = view.trace(path, durationMs)
+
+    fun clearTrace() = view.clearTrace()
+
     suspend fun watch(approval: StateFlow<Boolean>) {
         try {
             combine(AgentState.control.working, approval) { working, reviewing ->
@@ -45,6 +52,7 @@ internal class EdgeGlow(service: AccessibilityService) {
                     else -> State.Active
                 }
             }.distinctUntilChanged().collect { state ->
+                if (state != State.Active) clearTrace()
                 if (state == State.Off) {
                     if (view.parent != null) view.animate().alpha(0f).withEndAction { remove() }
                 } else {

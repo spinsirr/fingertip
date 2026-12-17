@@ -5,6 +5,7 @@ import android.app.Application
 import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.graphics.Color
+import android.graphics.Path
 import android.os.Looper
 import android.app.KeyguardManager
 import android.text.InputType
@@ -24,9 +25,11 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import org.robolectric.shadows.ShadowAlertDialog
+import org.robolectric.shadows.ShadowChoreographer
 import dev.fingertip.data.ErrorCode
 import kotlinx.coroutines.runBlocking
 import org.json.JSONObject
+import java.util.concurrent.TimeUnit
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -41,6 +44,35 @@ import org.robolectric.annotation.GraphicsMode
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [36], application = Application::class)
 class PhonePrivacyTest {
+    @GraphicsMode(GraphicsMode.Mode.NATIVE)
+    @Test
+    fun tapAndSwipeOnlyMarkTheActiveGesture() {
+        val service = Robolectric.buildService(AgentService::class.java).create().get()
+        val view = EdgeGlowView(service)
+        val bitmap = Bitmap.createBitmap(480, 960, Bitmap.Config.ARGB_8888)
+        view.layout(0, 0, bitmap.width, bitmap.height)
+        fun frame(ms: Int) {
+            repeat(ms / 10) { shadowOf(Looper.getMainLooper()).idleFor(10, TimeUnit.MILLISECONDS) }
+            bitmap.eraseColor(Color.TRANSPARENT)
+            view.draw(Canvas(bitmap))
+        }
+        ShadowChoreographer.setPaused(true)
+        view.tap(120, 300, 50)
+        frame(100)
+        assertTrue(Color.green(bitmap.getPixel(120, 300)) > 0)
+        assertEquals(Color.TRANSPARENT, bitmap.getPixel(300, 120))
+
+        view.trace(Path().apply { moveTo(300f, 720f); lineTo(300f, 240f) }, 600)
+        frame(300)
+        assertEquals(Color.TRANSPARENT, bitmap.getPixel(120, 300))
+        assertTrue(Color.alpha(bitmap.getPixel(300, 520)) > Color.alpha(bitmap.getPixel(300, 700)))
+        assertEquals(Color.TRANSPARENT, bitmap.getPixel(300, 240))
+        frame(800)
+        assertEquals(Color.TRANSPARENT, bitmap.getPixel(300, 240))
+        assertEquals(Color.TRANSPARENT, bitmap.getPixel(300, 300))
+        assertTrue(Color.green(bitmap.getPixel(240, 0)) > 0)
+    }
+
     @OptIn(kotlinx.coroutines.ExperimentalCoroutinesApi::class)
     @GraphicsMode(GraphicsMode.Mode.NATIVE)
     @Test
