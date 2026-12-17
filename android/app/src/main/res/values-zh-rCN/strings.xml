@@ -1,0 +1,60 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="accessibility_description">同一 Tailscale 网络中已获授权的电脑可以控制这部手机。每次只能有一台电脑控制手机。电脑可以读取屏幕内容、截图、点按、滑动、输入文字、按返回键和主屏幕键，以及打开应用。关闭此服务即可停止所有控制。关闭 Direct MCP 即可撤销访问权限。</string>
+
+    <string name="menu_more">更多选项</string>
+    <string name="menu_about">关于</string>
+    <string name="app_language">应用语言</string>
+    <string name="about_version">版本 %1$s</string>
+    <string name="close">关闭</string>
+
+    <string name="setup_title">设置 Fingertip</string>
+    <string name="setup_intro">通过 Tailscale 连接手机和电脑。默认允许访问所有普通应用。</string>
+    <string name="step_tailscale_title">连接 Tailscale</string>
+    <string name="step_tailscale_done">Tailscale 已连接</string>
+    <string name="step_tailscale_missing">安装 Tailscale，加入电脑所在的 Tailscale 网络。</string>
+    <string name="step_tailscale_off">打开 Tailscale，连接到电脑所在的 Tailscale 网络。</string>
+    <string name="step_tailscale_on">请确保手机和电脑使用同一个 Tailscale 网络。</string>
+    <string name="get">安装</string>
+    <string name="step_access_title">允许控制屏幕</string>
+    <string name="step_access_subtitle">在「无障碍」中开启 Fingertip。连接前，请在「应用访问权限」中关闭对敏感应用的访问。</string>
+    <string name="step_access_restricted">开关是灰色的？打开「应用信息」，点按 ⋮，然后选择「允许受限设置」。</string>
+    <string name="app_info">应用信息</string>
+    <string name="step_access_done">屏幕控制已开启</string>
+    <string name="open">打开</string>
+
+    <string name="connected_title">等待助手连接</string>
+    <string name="connected_title_working">%1$s 正在控制手机</string>
+    <string name="open_activity">活动记录</string>
+    <string name="home">首页</string>
+    <string name="settings">设置</string>
+    <string name="about_fingertip">关于 Fingertip</string>
+    <string name="paused_title">控制已暂停</string>
+    <string name="recent_actions">最近操作</string>
+    <string name="no_actions">暂无操作</string>
+    <string name="pause_control">暂停控制</string>
+    <string name="resume_control">恢复控制</string>
+
+    <string name="time_now">刚刚</string>
+    <string name="time_seconds">%1$d 秒前</string>
+    <string name="time_minutes">%1$d 分钟前</string>
+    <string name="time_hours">%1$d 小时前</string>
+
+    <string name="action_screenshot">截取了屏幕</string>
+    <string name="action_ui_tree">读取了屏幕内容</string>
+    <string name="action_tap_item">点按了一个项目</string>
+    <string name="action_long_press_item">长按了一个项目</string>
+    <string name="action_swipe">滑动了屏幕</string>
+    <string name="action_scroll">滚动了页面</string>
+    <string name="action_type">输入了文字</string>
+    <string name="action_key_back">按下了返回键</string>
+    <string name="action_key_home">按下了主屏幕键</string>
+    <string name="action_key_recents">打开了最近任务</string>
+    <string name="action_key_notifications">打开了通知栏</string>
+    <string name="action_key_other">按下了一个键</string>
+    <string name="action_launch">打开了 %1$s</string>
+    <string name="action_list_apps">查看了应用列表</string>
+    <string name="action_unknown">执行了未知命令</string>
+    <string name="action_failed">操作失败</string>
+    <string name="action_failed_paused">控制已暂停，已阻止操作</string>
+</resources>

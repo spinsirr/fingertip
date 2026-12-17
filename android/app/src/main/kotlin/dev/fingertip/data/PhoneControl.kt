@@ -24,9 +24,13 @@ internal class PhoneControl(private val scope: CoroutineScope, private val clock
     val working = _working.asStateFlow()
     private var running = 0
     private var expiry: Job? = null
+    private var screenshotController: String? = null
+
+    // Idle control releases the screen, but the authenticated session can continue.
+    val sessionController: String? get() = working.value?.controller ?: screenshotController
 
     fun setPaused(paused: Boolean) {
-        if (paused) release()
+        if (paused) disconnected()
         _paused.value = paused
     }
 
@@ -40,6 +44,7 @@ internal class PhoneControl(private val scope: CoroutineScope, private val clock
         if (owner == null && running > 0) return Access.Busy
         if (owner != null && owner.controller != controller) return Access.Busy
         val action = describe(owner == null)
+        if (screenshotController != controller) screenshotController = null
         expiry?.cancel()
         running++
         _working.value = Working(controller, action)
@@ -57,11 +62,21 @@ internal class PhoneControl(private val scope: CoroutineScope, private val clock
         }
     }
 
-    fun endSession(controller: String) {
-        if (working.value?.controller == controller) release()
+    suspend fun authorizeScreenshots(ask: suspend () -> Unit) {
+        val controller = checkNotNull(working.value).controller
+        if (screenshotController == controller) return
+        ask()
+        if (working.value?.controller == controller) screenshotController = controller
     }
 
-    fun disconnected() = release()
+    fun endSession(controller: String) {
+        if (sessionController == controller) disconnected()
+    }
+
+    fun disconnected() {
+        screenshotController = null
+        release()
+    }
 
     private fun release() {
         expiry?.cancel()

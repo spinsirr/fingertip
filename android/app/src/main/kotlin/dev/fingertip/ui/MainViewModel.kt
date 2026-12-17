@@ -5,6 +5,7 @@ import dev.fingertip.mcp.DirectMcp
 import dev.fingertip.mcp.TrustedComputers
 import android.app.Application
 import dev.fingertip.data.AgentState
+import dev.fingertip.data.commitAsync
 import android.content.Context
 import android.content.pm.PackageManager
 import android.os.Build
@@ -35,7 +36,12 @@ enum class Tailscale { Missing, Off, On }
 enum class Screen { Setup, Connected, Paused }
 
 /** Facts about this phone that the app reads again each time the user comes back to it. */
-data class DeviceChecks(val ignoringBattery: Boolean, val tailscale: Tailscale)
+data class DeviceChecks(
+    val ignoringBattery: Boolean,
+    val tailscale: Tailscale,
+    val tailscaleIgnoringBattery: Boolean = false,
+    val xiaomi: Boolean = false,
+)
 
 data class MainUiState(
     val version: String,
@@ -46,6 +52,7 @@ data class MainUiState(
     val controller: String?,
     val activity: ActivityUiState,
     val directPeer: String? = null,
+    val showConnectionGuide: Boolean = false,
 ) {
     val screen: Screen
         get() = when {
@@ -57,6 +64,8 @@ data class MainUiState(
 
 class MainViewModel(application: Application) : AndroidViewModel(application) {
     private val app = application
+    private val prompts by lazy { app.getSharedPreferences(PROMPTS, Context.MODE_PRIVATE) }
+    private val guideSeen = MutableStateFlow(false)
     private val device = MutableStateFlow<DeviceChecks?>(null)
     private var refresh: Job? = null
 
@@ -67,6 +76,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     val uiState: StateFlow<MainUiState?> = flow {
         val version = app.packageManager.getPackageInfo(app.packageName, 0).versionName.orEmpty()
         val sideloaded = app.packageManager.getInstallSourceInfo(app.packageName).installingPackageName !in APP_STORES
+        guideSeen.value = prompts.getBoolean(KEY_GUIDE_SEEN, false)
         AgentState.awaitReady()
         val activity = combine(AgentState.activity.actions, activityFilter) { actions, filter ->
             ActivityGrouping.build(actions, filter, labels::app, labels::agent)
@@ -80,12 +90,14 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             }
             running to peer
         }
+        val checks = combine(device.filterNotNull(), guideSeen) { device, seen -> device to seen }
         emitAll(combine(
-            connection, AgentState.paused, AgentState.control.working, activity, device.filterNotNull(),
-        ) { (running, peer), paused, controller, activity, device ->
+            connection, AgentState.paused, AgentState.control.working, activity, checks,
+        ) { (running, peer), paused, controller, activity, (device, seen) ->
             MainUiState(
                 version, sideloaded, device, running, paused,
                 controller?.let { labels.agent(it.action.agent) }, activity, peer,
+                showConnectionGuide = !seen,
             )
         })
     }.flowOn(Dispatchers.IO).stateIn(viewModelScope, SharingStarted.Eagerly, null)
@@ -107,6 +119,10 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         AgentState.setPaused(paused)
     }
 
+    fun markGuideSeen() {
+        if (guideSeen.compareAndSet(false, true)) prompts.commitAsync { putBoolean(KEY_GUIDE_SEEN, true) }
+    }
+
     /**
      * True only the first time the app may ask to show notifications. The app asks once: after a "no" it
      * does not ask again, and everything except the notification still works.
@@ -114,16 +130,21 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     suspend fun takeNotificationAsk(): Boolean = withContext(Dispatchers.IO) {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) return@withContext false
         if (ContextCompat.checkSelfPermission(app, Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED) return@withContext false
-        val prompts = app.getSharedPreferences(PROMPTS, Context.MODE_PRIVATE)
         if (prompts.getBoolean(KEY_ASKED_NOTIFICATIONS, false)) return@withContext false
         check(prompts.edit().putBoolean(KEY_ASKED_NOTIFICATIONS, true).commit()) { "could not write prompt flag to storage" }
         true
     }
 
-    private fun readDevice() = DeviceChecks(
-        ignoringBattery = app.getSystemService(PowerManager::class.java).isIgnoringBatteryOptimizations(app.packageName),
-        tailscale = readTailscale(),
-    )
+    private fun readDevice(): DeviceChecks {
+        val power = app.getSystemService(PowerManager::class.java)
+        val tailscale = readTailscale()
+        return DeviceChecks(
+            ignoringBattery = power.isIgnoringBatteryOptimizations(app.packageName),
+            tailscale = tailscale,
+            tailscaleIgnoringBattery = tailscale != Tailscale.Missing && power.isIgnoringBatteryOptimizations(TAILSCALE_PACKAGE),
+            xiaomi = Build.MANUFACTURER.equals("Xiaomi", ignoreCase = true),
+        )
+    }
 
     private fun readTailscale(): Tailscale {
         val installed = try {
@@ -144,6 +165,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
 
     companion object {
         private const val PROMPTS = "prompts"
+        private const val KEY_GUIDE_SEEN = "connectionGuideSeen"
         private const val KEY_ASKED_NOTIFICATIONS = "askedNotifications"
         // Installs from these stores are not restricted. Xiaomi's own store is com.xiaomi.market.
         private val APP_STORES = setOf("com.android.vending", "com.xiaomi.market")

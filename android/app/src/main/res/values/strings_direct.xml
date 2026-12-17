@@ -7,7 +7,7 @@
     <string name="direct_on">Enabled for %1$s. Access expires one hour after starting.</string>
     <string name="direct_show">Show connection details</string>
     <string name="direct_stop">Stop and revoke token</string>
-    <string name="direct_consent">Enter the Tailscale IPv4 of your trusted computer (100.x.x.x). For one hour, anyone on that computer with the token can read and operate allowed apps and request the lock screen summary. Your agent may send results to its AI provider. Check App access before sharing the token.</string>
+    <string name="direct_consent">Enter the Tailscale IPv4 of your trusted computer (100.x.x.x). For one hour, anyone on that computer with the token can read and operate allowed apps. They can also request the lock screen summary. Your agent may send results to its AI provider. Default access covers ordinary apps, including new ones, and ordinary screens in Fingertip and Android Settings. Turn off sensitive apps before sharing the token.</string>
     <string name="direct_peer">Computer Tailscale IPv4</string>
     <string name="direct_start">Enable for 1 hour</string>
     <string name="direct_help">Use this Streamable HTTP URL and bearer token in your client settings. Keep the token out of chat and logs. Stopping direct access revokes it.</string>
@@ -21,9 +21,10 @@
     </plurals>
     <string name="pair_show">Show phone address</string>
     <string name="pair_hide">Hide phone address</string>
-    <string name="pair_warning">Keep this code out of chat. While access is on, this computer can use allowed apps and read your lock screen summary.</string>
+    <string name="pair_warning">Keep this code out of chat. Default access covers ordinary apps, including new ones, and ordinary screens in Fingertip and Android Settings. This computer can also read your lock screen summary while access is on.</string>
     <string name="paired_start">Start paired access</string>
     <string name="paired_on">Paired access is on. Only trusted computers can use your app grants. You can revoke them below.</string>
+    <string name="paired_waiting">Fingertip will reconnect when the same Tailscale network is available.</string>
     <string name="paired_stop">Stop paired access</string>
     <string name="paired_forget">Revoke this computer</string>
     <string name="revoke_failed">Could not save changes. Stop access and try again.</string>

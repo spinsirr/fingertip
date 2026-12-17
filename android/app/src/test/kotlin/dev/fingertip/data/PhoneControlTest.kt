@@ -56,6 +56,61 @@ class PhoneControlTest {
     }
 
     @Test
+    fun screenshotPermissionSurvivesIdleButNeverTransfersBetweenSessions() = runTest {
+        val control = PhoneControl(backgroundScope) { testScheduler.currentTime }
+        var prompts = 0
+        suspend fun capture(controller: String) {
+            assertEquals(Access.Granted(read), control.begin(controller) { read })
+            try {
+                control.authorizeScreenshots { prompts++ }
+            } finally {
+                control.finish()
+            }
+        }
+
+        capture("mac:one")
+        advanceTimeBy(WORKING_MS + 1)
+        control.endSession("other:one")
+        capture("mac:one")
+        assertEquals(1, prompts)
+        advanceTimeBy(WORKING_MS + 1)
+        capture("mac:two")
+        assertEquals(2, prompts)
+        advanceTimeBy(WORKING_MS + 1)
+        capture("other:two")
+        assertEquals(3, prompts)
+        control.setPaused(true)
+        control.setPaused(false)
+        capture("other:two")
+        assertEquals(4, prompts)
+        advanceTimeBy(WORKING_MS + 1)
+        control.endSession("other:two")
+        capture("other:two")
+        assertEquals(5, prompts)
+        control.disconnected()
+        capture("other:two")
+        assertEquals(6, prompts)
+    }
+
+    @Test
+    fun deniedOrInterruptedScreenshotRequestsDoNotGrantAccess() = runTest {
+        val control = PhoneControl(backgroundScope) { testScheduler.currentTime }
+        control.begin("mac:rpc") { read }
+        val denied = runCatching { control.authorizeScreenshots { error("denied") } }
+        assertEquals("denied", denied.exceptionOrNull()?.message)
+        var prompts = 0
+        control.authorizeScreenshots {
+            prompts++
+            control.disconnected()
+        }
+        control.finish()
+        control.begin("mac:rpc") { read }
+        control.authorizeScreenshots { prompts++ }
+        assertEquals(2, prompts)
+        control.finish()
+    }
+
+    @Test
     fun closingACliSessionOnlyReleasesItsOwnControl() = runTest {
         val control = PhoneControl(backgroundScope) { testScheduler.currentTime }
         control.begin("cli") { read }

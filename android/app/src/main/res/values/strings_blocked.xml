@@ -3,10 +3,10 @@
     <string name="menu_blocked_apps">App access</string>
     <string name="blocked_back">‹ App access</string>
     <string name="blocked_back_description">Back</string>
-    <string name="blocked_intro">Choose which apps the authorized computer can read and control. Your agent may share screen content with its AI provider.</string>
+    <string name="blocked_intro">By default, authorized computers can use ordinary apps, including new ones. This includes ordinary screens in Fingertip and Android Settings. Your agent may share screen content with its AI provider.</string>
     <string name="blocked_section_blocked">Off</string>
     <string name="blocked_section_other">Allowed</string>
-    <string name="blocked_footer">Disabled switches protect Fingertip, system controls and known banking and payment apps.</string>
+    <string name="blocked_footer">You can turn off WeChat, Alipay and Google Wallet. Fingertip still checks for sensitive screens. System controls, permission dialogs and some banking and payment apps stay blocked.</string>
 
     <string name="activity_kept_out">Kept the agent out</string>
     <string name="activity_reason_blocked_app">%1$s is blocked</string>

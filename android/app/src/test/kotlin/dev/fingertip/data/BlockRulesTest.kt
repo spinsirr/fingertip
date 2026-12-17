@@ -39,28 +39,51 @@ class BlockRulesTest {
     }
 
     @Test
-    fun noAppHasAccessByDefault() {
+    fun ordinaryAppsHaveAccessByDefaultAndProtectedAppsStayBlocked() {
         val none = BlockChoices()
-        assertTrue(BlockRules.isBlocked(alipay, "支付宝", none))
-        assertTrue(BlockRules.isBlocked("com.tencent.mm", "微信", none))
+        assertTrue(BlockRules.isBlocked("com.unionpay", "云闪付", none))
+        assertTrue(BlockRules.isBlocked("com.google.android.apps.nbu.paisa.user", "Google Pay", none))
         assertTrue(BlockRules.isBlocked("com.example.mobile", "中国银行", none))
         assertTrue(BlockRules.isBlocked("com.bankcomm.Bankcomm", "交通银行", none))
         assertTrue(BlockRules.isBlocked("com.example.app", "Ally Bank", none))
-        assertTrue(BlockRules.isBlocked(edge, "Edge", none))
-        assertTrue(BlockRules.isBlocked("com.xingin.xhs", "小红书", none))
+        assertFalse(BlockRules.isBlocked(edge, "Edge", none))
+        assertFalse(BlockRules.isBlocked("com.xingin.xhs", "小红书", none))
     }
 
     @Test
-    fun onlyExplicitGrantsForUnprotectedAppsWork() {
-        val choices = BlockChoices().with(alipay, blocked = false).with(edge, blocked = true)
-        assertTrue(BlockRules.isBlocked(alipay, "支付宝", choices))
+    fun messagingAndWalletAppsRespectTheOwnersChoice() {
+        for ((pkg, label) in listOf(
+            "com.tencent.mm" to "微信",
+            alipay to "支付宝",
+            "com.google.android.apps.walletnfcrel" to "Google Wallet",
+        )) {
+            val blocked = BlockChoices().with(pkg, true)
+            assertFalse(label, BlockRules.protected(pkg, label))
+            assertFalse(label, BlockRules.isBlocked(pkg, label, BlockChoices()))
+            assertTrue(label, BlockRules.isBlocked(pkg, label, blocked))
+            assertFalse(label, BlockRules.isBlocked(pkg, label, blocked.with(pkg, false)))
+        }
+    }
+
+    @Test
+    fun ownerReviewAppsAllowOrdinaryAccessUnlessBlocked() {
+        for (pkg in listOf("dev.fingertip", "com.android.settings")) {
+            assertTrue(BlockRules.requiresOwnerReview(pkg))
+            assertFalse(BlockRules.isBlocked(pkg, pkg, BlockChoices()))
+            assertTrue(BlockRules.isBlocked(pkg, pkg, BlockChoices().with(pkg, true)))
+            assertTrue(BlockRules.isBlocked(pkg, pkg, BlockChoices(grantsAfterRevocation = emptySet())))
+        }
+        assertFalse(BlockRules.requiresOwnerReview(edge))
+    }
+
+    @Test
+    fun explicitBlocksAndProtectedAppsOverrideAccess() {
+        val choices = BlockChoices().with(edge, blocked = true)
         assertTrue(BlockRules.isBlocked(edge, "Edge", choices))
         assertFalse(BlockRules.isBlocked(edge, "Edge", choices.with(edge, false)))
-        for (pkg in listOf("dev.fingertip", "com.android.settings", "com.android.systemui")) {
+        for (pkg in listOf("com.unionpay", "dev.fingertip.localtest", "com.android.systemui",
+            "com.android.permissioncontroller", "com.google.android.permissioncontroller")) {
             assertTrue(BlockRules.isBlocked(pkg, pkg, choices.with(pkg, false)))
         }
-        val changedBack = choices.with(alipay, blocked = true)
-        assertTrue(BlockRules.isBlocked(alipay, "支付宝", changedBack))
-        assertFalse(alipay in changedBack.allowed)
     }
 }

@@ -7,7 +7,7 @@ root = Path(__file__).resolve().parent
 output = root / "dist" / "fingertip.zip"
 output.parent.mkdir(exist_ok=True)
 with ZipFile(output, "w", compression=ZIP_DEFLATED) as archive:
-    for name in ["mcp.json", "plugin.json", "stdio.mjs", "cli.mjs", "pairing.mjs", "spake.mjs", "assets/icon.svg", "skills/get-started/SKILL.md"]:
+    for name in ["mcp.json", "plugin.json", "stdio.mjs", "rpc.mjs", "transport.mjs", "cli.mjs", "pairing.mjs", "spake.mjs", "assets/icon.svg", "skills/get-started/SKILL.md"]:
         archive.write(root / "plugin" / name, name)
     packages = json.loads((root / "package-lock.json").read_text())["packages"]
     for package in ("curves", "hashes"):

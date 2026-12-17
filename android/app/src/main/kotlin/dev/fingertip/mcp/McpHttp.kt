@@ -34,8 +34,13 @@ internal class McpHttp(
 
     private val host = server.inetAddress.hostAddress + ":" + server.localPort
     private val credential = "Bearer $token".toByteArray()
-    private val manual = McpEndpoint(command)
-    private val endpoints = mutableMapOf<Computer, McpEndpoint>()
+    private class Endpoints(command: Command) {
+        val rpc = PhoneRpc(command)
+        val mcp = McpEndpoint(rpc)
+    }
+
+    private val manual = Endpoints(command)
+    private val endpoints = mutableMapOf<Computer, Endpoints>()
 
     private fun accepts(ip: String) = if (auth == null) ip == peer else Tailnet.isTailAddress(ip) && auth.accepts(ip)
 
@@ -81,7 +86,7 @@ internal class McpHttp(
         out.timeout().deadline(10, TimeUnit.SECONDS)
         val data = reply.body.toByteArray()
         out.writeUtf8("HTTP/1.1 ${reply.status} \r\nConnection: close\r\nCache-Control: no-store\r\n")
-        if (reply.status == 405) out.writeUtf8("Allow: POST, DELETE\r\n")
+        if (reply.status == 405) out.writeUtf8("Allow: ${reply.allow}\r\n")
         if (reply.status == 401) out.writeUtf8("WWW-Authenticate: Bearer\r\n")
         reply.session?.let { out.writeUtf8("Mcp-Session-Id: $it\r\n") }
         if (reply.status != 204) out.writeUtf8("Content-Type: application/json\r\nContent-Length: ${data.size}\r\n")
@@ -92,7 +97,7 @@ internal class McpHttp(
         val line = input.readUtf8LineStrict(256).split(' ')
         if (line.size != 3 || line[2] != "HTTP/1.1") return Reply(404)
         val path = line[1]
-        if (path != "/mcp" && (auth == null || line[0] != "POST" || path !in AUTH_PATHS)) return Reply(404)
+        if (path != "/mcp" && path != "/rpc" && (auth == null || line[0] != "POST" || path !in AUTH_PATHS)) return Reply(404)
         val headers = mutableMapOf<String, String>()
         var remaining = 16384L
         while (remaining > 0) {
@@ -115,28 +120,32 @@ internal class McpHttp(
             input.readUtf8(size)
         } else ""
         if (!valid()) return Reply(403)
-        suspend fun run(endpoint: McpEndpoint, prefix: String = ""): Reply {
+        suspend fun run(endpoint: Endpoints, prefix: String = ""): Reply {
+            if (path == "/rpc") {
+                if (line[0] != "POST") return Reply(405, allow = "POST")
+                if ("mcp-session-id" in headers || "mcp-protocol-version" in headers) return Reply(400)
+                return endpoint.rpc.handle(body) { onEnd(prefix + it) }
+            }
             val session = headers["mcp-session-id"]
-            val result = endpoint.handle(line[0], session, headers["mcp-protocol-version"], body)
+            val result = endpoint.mcp.handle(line[0], session, headers["mcp-protocol-version"], body)
             if (line[0] == "DELETE" && session != null && result.status == 204) onEnd(prefix + session)
             return result
         }
         if (auth == null) return run(manual)
-        if (path != "/mcp") return auth.exchange(ip, path, body)
+        if (path in AUTH_PATHS) return auth.exchange(ip, path, body)
         val device = auth.authorize(ip, headers["authorization"]) ?: return Reply(401)
         val endpoint = synchronized(endpoints) {
             endpoints.keys.removeAll { !auth.trusts(it) }
             endpoints.getOrPut(device) {
-                McpEndpoint { session, name, args ->
+                Endpoints { session, name, args ->
                     if (!auth.trusts(device)) throw IOException()
                     command(device.key + ":" + session, name, args)
                 }
             }
         }
         val result = run(endpoint, device.key + ":")
-        if (result.status == 204 && line[0] == "DELETE" && headers["fingertip-retire-token"] == "1") {
-            auth.retire(device, headers.getValue("authorization"))
-        }
+        val done = path == "/rpc" || (result.status == 204 && line[0] == "DELETE")
+        if (done && headers["fingertip-retire-token"] == "1") auth.retire(device, headers.getValue("authorization"))
         return if (auth.trusts(device)) result else Reply(401)
     }
 

@@ -24,7 +24,7 @@ export function phones(status) {
   return result.sort((a, b) => a.name.localeCompare(b.name));
 }
 
-export function discover() {
+export function discoveryStatus() {
   const commands = ["tailscale"];
   if (process.platform === "darwin") commands.push("/Applications/Tailscale.app/Contents/MacOS/Tailscale");
   for (const bin of commands) {
@@ -32,10 +32,14 @@ export function discover() {
       const status = JSON.parse(execFileSync(bin, ["status", "--json"], {
         timeout: 5000, maxBuffer: 8 * 1024 * 1024, encoding: "utf8", stdio: ["ignore", "pipe", "ignore"],
       }));
-      return phones(status);
+      return { running: status.BackendState === "Running", phones: phones(status) };
     } catch { /* The user can select a numeric address when the CLI is unavailable. */ }
   }
-  return [];
+  return null;
+}
+
+export function discover() {
+  return discoveryStatus()?.phones ?? [];
 }
 
 function post(ip, path, json) {
@@ -53,7 +57,7 @@ function post(ip, path, json) {
           text += chunk;
           if (text.length > 4096) throw new Error("Oversized authentication response");
         }
-        if (res.statusCode !== 200) throw new Error("Authentication refused");
+        if (res.statusCode !== 200) throw new Error("Authentication refused", { cause: "refused" });
         resolve(JSON.parse(text));
       } catch (error) { reject(error); }
     });
@@ -118,9 +122,13 @@ export function savePhone(record) {
   renameSync(tmp, file);
 }
 
-export function savedConnection() {
+export function savedPairing() {
   if (process.platform !== "win32" && (statSync(file).mode & 0o077)) throw new Error("Unsafe key file permissions");
-  const record = JSON.parse(readFileSync(file, "utf8"));
+  return JSON.parse(readFileSync(file, "utf8"));
+}
+
+export function savedConnection() {
+  const record = savedPairing();
   if (record.phone.id) {
     const current = discover().find(p => p.id === record.phone.id);
     if (!current) throw new Error("Paired Tailscale device offline");

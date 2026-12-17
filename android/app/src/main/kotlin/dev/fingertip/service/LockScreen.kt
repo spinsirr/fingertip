@@ -6,6 +6,7 @@ import android.os.BatteryManager
 import android.view.accessibility.AccessibilityNodeInfo
 import android.view.accessibility.AccessibilityWindowInfo
 import dev.fingertip.data.BlockedApps
+import dev.fingertip.data.BlockRules
 import dev.fingertip.data.ErrorCode
 import org.json.JSONObject
 import java.time.LocalTime
@@ -47,7 +48,7 @@ internal class LockScreen(private val service: AccessibilityService) {
                     .mapNotNull { it.text?.toString() }.distinct().singleOrNull()
                 val lines = fields.filter { it.viewIdResourceName in TEXT_IDS }.mapNotNull { it.text?.toString() }
                 ScreenPrivacy.preview(app, lines) { name ->
-                    apps[name]?.singleOrNull()?.let { !BlockedApps.isBlocked(it) } == true
+                    apps[name]?.singleOrNull()?.let { !BlockRules.requiresOwnerReview(it) && !BlockedApps.isBlocked(it) } == true
                 }?.let(result::add)
                 return
             }

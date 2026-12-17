@@ -9,10 +9,15 @@ import kotlinx.coroutines.flow.asStateFlow
 import java.util.concurrent.ConcurrentHashMap
 
 /** All authorized sessions share these phone-side grants. */
-data class BlockChoices(val blocked: Set<String> = emptySet(), val allowed: Set<String> = emptySet(), val lockNotifications: Boolean = false) {
+data class BlockChoices(
+    val blocked: Set<String> = emptySet(),
+    val lockNotifications: Boolean = false,
+    // Revoking all access also covers apps installed after the revocation.
+    val grantsAfterRevocation: Set<String>? = null,
+) {
     fun with(packageName: String, blocked: Boolean): BlockChoices =
-        if (blocked) copy(blocked = this.blocked + packageName, allowed = allowed - packageName)
-        else copy(blocked = this.blocked - packageName, allowed = allowed + packageName)
+        if (blocked) copy(blocked = this.blocked + packageName, grantsAfterRevocation = grantsAfterRevocation?.minus(packageName))
+        else copy(blocked = this.blocked - packageName, grantsAfterRevocation = grantsAfterRevocation?.plus(packageName))
 }
 
 object BlockRules {
@@ -21,10 +26,7 @@ object BlockRules {
      * apps and banks whose names do not say "bank", plus every app whose name or label says it.
      */
     private val PAYMENT_PACKAGES = setOf(
-        "com.eg.android.AlipayGphone",
-        "com.tencent.mm", // WeChat Pay lives inside WeChat.
         "com.unionpay",
-        "com.google.android.apps.walletnfcrel",
         "com.google.android.apps.nbu.paisa.user",
         "com.samsung.android.spay",
         "com.paypal.android.p2pmobile",
@@ -47,15 +49,19 @@ object BlockRules {
     )
     private val BANK_WORDS = listOf("bank", "银行")
 
+    fun requiresOwnerReview(packageName: String): Boolean =
+        packageName == "dev.fingertip" || packageName == "com.android.settings"
+
     fun protected(packageName: String, label: String): Boolean =
-        packageName in setOf("dev.fingertip", "com.android.systemui", "com.android.settings",
+        packageName in setOf("dev.fingertip.localtest", "com.android.systemui",
             "com.android.permissioncontroller", "com.google.android.permissioncontroller") ||
             packageName.isBlank() ||
             packageName in PAYMENT_PACKAGES ||
             BANK_WORDS.any { packageName.contains(it, ignoreCase = true) || label.contains(it, ignoreCase = true) }
 
     fun isBlocked(packageName: String, label: String, choices: BlockChoices): Boolean =
-        packageName !in choices.allowed || packageName in choices.blocked || protected(packageName, label)
+        protected(packageName, label) || packageName in choices.blocked ||
+            choices.grantsAfterRevocation?.contains(packageName) == false
 
     /**
      * The blocked package that keeps [command] out, or null. Keys stay allowed so the agent can leave, and
@@ -74,15 +80,14 @@ object BlockRules {
 object BlockedApps {
     private const val PREFS = "blocked_apps"
     private const val KEY_BLOCKED = "blocked"
-    // An override of the old blacklist was not consent to share under this policy.
-    private const val KEY_ALLOWED = "grants_v2"
+    private const val KEY_AFTER_REVOCATION = "grants_after_revocation"
     private const val KEY_NOTIFICATIONS = "lock_notifications"
 
     private lateinit var prefs: SharedPreferences
     private lateinit var packageManager: PackageManager
     private val labels = ConcurrentHashMap<String, String>()
 
-    private val _choices = MutableStateFlow(BlockChoices())
+    private val _choices = MutableStateFlow(BlockChoices(grantsAfterRevocation = emptySet()))
     val choices: StateFlow<BlockChoices> = _choices.asStateFlow()
 
     fun init(context: Context) {
@@ -90,7 +95,7 @@ object BlockedApps {
         prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
         _choices.value = BlockChoices(
             blocked = prefs.getStringSet(KEY_BLOCKED, emptySet())!!.toSet(),
-            allowed = prefs.getStringSet(KEY_ALLOWED, emptySet())!!.toSet(),
+            grantsAfterRevocation = prefs.getStringSet(KEY_AFTER_REVOCATION, null)?.toSet(),
             lockNotifications = prefs.getBoolean(KEY_NOTIFICATIONS, false),
         )
     }
@@ -112,12 +117,13 @@ object BlockedApps {
 
     fun setLockNotifications(enabled: Boolean) = save(choices.value.copy(lockNotifications = enabled))
 
-    fun revokeAll() = save(BlockChoices())
+    fun revokeAll() = save(BlockChoices(grantsAfterRevocation = emptySet()))
 
     private fun save(next: BlockChoices) {
         prefs.commitAsync {
             putStringSet(KEY_BLOCKED, next.blocked)
-            putStringSet(KEY_ALLOWED, next.allowed)
+            putStringSet(KEY_AFTER_REVOCATION, next.grantsAfterRevocation)
+            remove("grants_v2")
             putBoolean(KEY_NOTIFICATIONS, next.lockNotifications)
             remove("allowed")
         }

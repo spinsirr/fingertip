@@ -16,6 +16,7 @@ import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.setMain
 import kotlinx.coroutines.withTimeout
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertSame
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -30,8 +31,8 @@ class BlockedAppsViewModelTest {
     @Test
     fun changingTheSwitchMovesTheAppWithoutReloadingTheList() = runBlocking {
         val app = ApplicationProvider.getApplicationContext<Application>()
-        val pkg = "example.notes"
-        val launcher = ComponentName(pkg, "example.notes.MainActivity")
+        val pkg = "com.android.settings"
+        val launcher = ComponentName(pkg, "com.android.settings.Settings")
         val pm = shadowOf(app.packageManager)
         pm.addActivityIfNotPresent(launcher)
         pm.addIntentFilterForActivity(launcher, IntentFilter(Intent.ACTION_MAIN).apply {
@@ -52,7 +53,11 @@ class BlockedAppsViewModelTest {
                 assertEquals(1, rows.count { it.packageName == pkg })
                 return rows.single { it.packageName == pkg }
             }
-            val icon = section(true).icon
+            val allowed = section(false)
+            assertFalse(allowed.protected)
+            val icon = allowed.icon
+            model.setBlocked(pkg, true)
+            assertSame(icon, section(true).icon)
             model.setBlocked(pkg, false)
             assertSame(icon, section(false).icon)
         } finally {
