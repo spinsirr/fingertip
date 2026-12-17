@@ -15,6 +15,7 @@ import android.view.WindowManager.LayoutParams
 import android.view.accessibility.AccessibilityNodeInfo
 import android.view.inspector.WindowInspector
 import dev.fingertip.AgentService
+import dev.fingertip.R
 import dev.fingertip.data.Action
 import dev.fingertip.data.ActionKind
 import dev.fingertip.data.AgentState
@@ -171,7 +172,45 @@ class PhonePrivacyTest {
     }
 
     @Test
-    fun eachApprovalIsSingleUseAndExpiresClosed() = runTest {
+    fun onePreviewApprovesTwoScreenshotsButNotAnotherAction() = runTest {
+        val service = Robolectric.buildService(AgentService::class.java).create().get()
+        shadowOf(service.getSystemService(KeyguardManager::class.java)).setKeyguardLocked(false)
+        val review = PhoneApproval(service)
+        val image = Bitmap.createBitmap(120, 240, Bitmap.Config.ARGB_8888)
+        val control = AgentState.control
+        control.begin("test:session") { Action(atMillis = 1, kind = ActionKind.Screenshot, description = "Screenshot") }
+        try {
+            val first = async(start = CoroutineStart.UNDISPATCHED) {
+                control.authorizeScreenshots {
+                    review.request("example.notes", service.getString(R.string.review_screenshot), image)
+                }
+            }
+            val button = ShadowAlertDialog.getLatestAlertDialog().getButton(AlertDialog.BUTTON_POSITIVE)
+            assertEquals(service.getString(R.string.review_allow_session), button.text.toString())
+            button.performClick()
+            shadowOf(Looper.getMainLooper()).idle()
+            first.await()
+            control.authorizeScreenshots { error("A second screenshot requested approval") }
+            assertFalse(review.showing.value)
+
+            val other = async(start = CoroutineStart.UNDISPATCHED) {
+                runCatching { review.request("example.notes", "Delete note") }
+            }
+            val dialog = ShadowAlertDialog.getLatestAlertDialog()
+            assertTrue(dialog.isShowing)
+            assertEquals(service.getString(R.string.review_allow), dialog.getButton(AlertDialog.BUTTON_POSITIVE).text.toString())
+            dialog.getButton(AlertDialog.BUTTON_NEGATIVE).performClick()
+            shadowOf(Looper.getMainLooper()).idle()
+            assertEquals(ErrorCode.DECLINED, (other.await().exceptionOrNull() as CommandException).code)
+        } finally {
+            control.finish()
+            control.disconnected()
+            image.recycle()
+        }
+    }
+
+    @Test
+    fun eachActionApprovalIsSingleUseAndExpiresClosed() = runTest {
         val service = Robolectric.buildService(AgentService::class.java).create().get()
         shadowOf(service.getSystemService(KeyguardManager::class.java)).setKeyguardLocked(false)
         val review = PhoneApproval(service)
