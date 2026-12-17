@@ -9,8 +9,10 @@ Fingertip lets an AI agent on an authorized computer read and use apps on your A
 | Accessibility on, phone locked | Time, battery level when available, screen dimensions, rotation and lock state |
 | Lock screen notifications on | Also visible notification previews that Fingertip can match to allowed apps |
 | An allowed app | Its name, screen text, controls and positions. The agent can open it, tap, scroll and enter text while unlocked. |
-| Allow once for an image | A screenshot of the active app window on Android 14 or later |
+| Allow screenshots for this session | Screenshots of the active window of any allowed app on Android 14 or later. Screens with editable fields stay hidden. |
 | Pause or turn off Accessibility | No new screen reads or actions. An authorized computer may still have device and connection information. |
+
+Review the first screenshot on your phone. If you approve, the same client can request later screenshots without another prompt. Approval ends when you pause control, stop access, switch controllers or end the session.
 
 Each client you authorize uses the same app settings. Fingertip blocks system controls, Android permission dialogs and some banking and payment apps. It allows WeChat, Alipay and Google Wallet unless you block them in **App access**. Fingertip checks for sensitive fields and text in all allowed apps. It omits editable values and stops when it detects a sensitive screen.
 
@@ -20,7 +22,7 @@ Fingertip uses Android Accessibility for screen content and actions. Routine swi
 
 Fingertip connects the phone and computer through your Tailscale network. Fingertip operates no cloud relay or model. Tailscale handles network connectivity under its own terms. Fingertip checks the active VPN, IP addresses, Tailscale DNS settings and a temporary bearer token. It trusts your VPN and the computer you select.
 
-The CLI and MCP clients on the authorized computer can request results. CLI output may remain in your terminal history. An agent may send results, including screen content and approved images, to its AI provider. Keep the bearer token out of chat. Check your agent and provider settings for storage and deletion. Actions such as sending a message can share data with the destination app and its recipients.
+The CLI and MCP clients on the authorized computer can request results. CLI output may remain in your terminal history. An agent may send results, including screen text and screenshots, to its AI provider. Keep the bearer token out of chat. Check your agent and provider settings for storage and deletion. Actions such as sending a message can share data with the destination app and its recipients.
 
 Direct MCP starts off. Enabling it permits both direct JSON-RPC and MCP calls under the same access rules. The desktop pairing command reads the Tailscale device list locally to show online Android devices. Only the device you select receives a pairing request, which includes your computer name and public key. You may also enter the phone address manually. During the two-minute pairing window, reachable peers on your Tailscale network can attempt pairing. Keep the six-digit code private and type it only in your terminal.
 

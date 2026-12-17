@@ -136,7 +136,7 @@ private val tools = listOf(
     Tool("list_apps", "List only apps allowed on the unlocked phone.", readOnly = true),
     Tool("ui_tree", "Read the allowed screen, optionally with bounds. Locked phones return only a summary. Never unlock.",
         mapOf("bounds" to Field.Flag), readOnly = true),
-    Tool("screenshot", "Request an owner-reviewed image of an allowed app on Android 14+. Optional node marks and maxSide up to 2048.",
+    Tool("screenshot", "Capture an allowed app on Android 14+. The owner approves screenshots for this session. Optional node marks and maxSide up to 2048.",
         mapOf("marks" to Field.Flag, "maxSide" to Field.Size), readOnly = true),
     Tool("launch", "Open an allowed package from the allowed app list.", mapOf("package" to Field.Text), listOf("package")),
     Tool("key", "Press Back or Home.", mapOf("key" to Field.Key), listOf("key")),

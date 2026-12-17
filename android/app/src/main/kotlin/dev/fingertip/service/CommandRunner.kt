@@ -280,7 +280,10 @@ class CommandRunner(private val service: AccessibilityService) {
             }
         }
         try {
-            confirm(service.getString(R.string.review_screenshot), source)
+            AgentState.control.authorizeScreenshots {
+                confirm(service.getString(R.string.review_screenshot), source)
+            }
+            requireControl()
             return withContext(Dispatchers.Default) {
                 val scale = minOf(1.0, maxSide.toDouble() / max(source.width, source.height))
                 val width = (source.width * scale).roundToInt().coerceAtLeast(1)

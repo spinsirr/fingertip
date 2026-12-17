@@ -13,7 +13,7 @@
       "interface": {
         "displayName": "Fingertip",
         "shortDescription": "Use allowed Android apps",
-        "longDescription": "Check a screen, navigate a test app or enter text on your Android phone. Fingertip allows ordinary apps by default, including new ones. Block sensitive apps on the phone before connecting. While locked, only a status summary and optional visible notification previews from allowed apps are available. Screenshots require Android 14 or later and approval on the phone. Screen data may reach your AI provider. Pair in a local terminal with a six-digit code. Requires Node.js 20.19+, Android 11+ with Fingertip Accessibility enabled and Tailscale on both devices. Install the Tailscale CLI for automatic discovery.",
+        "longDescription": "Check a screen, navigate a test app or enter text on your Android phone. Fingertip allows ordinary apps by default, including new ones. Block sensitive apps on the phone before connecting. While locked, only a status summary and optional visible notification previews from allowed apps are available. Screenshots require Android 14 or later and approval on the phone once per session. Screen data may reach your AI provider. Pair in a local terminal with a six-digit code. Requires Node.js 20.19+, Android 11+ with Fingertip Accessibility enabled and Tailscale on both devices. Install the Tailscale CLI for automatic discovery.",
         "developerName": "spinsirr",
         "category": "Productivity",
         "capabilities": ["Read allowed apps", "Navigate Android apps", "Enter text"],

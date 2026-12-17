@@ -75,7 +75,7 @@ internal object DirectMcp {
                                     stop()
                                     return@collect
                                 }
-                                val owner = AgentState.control.working.value?.controller ?: return@collect
+                                val owner = AgentState.control.sessionController ?: return@collect
                                 if (devices.none { owner.startsWith(it.key + ":") }) AgentState.control.disconnected()
                             }
                         }
