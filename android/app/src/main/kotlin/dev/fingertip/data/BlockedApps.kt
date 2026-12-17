@@ -26,10 +26,7 @@ object BlockRules {
      * apps and banks whose names do not say "bank", plus every app whose name or label says it.
      */
     private val PAYMENT_PACKAGES = setOf(
-        "com.eg.android.AlipayGphone",
-        "com.tencent.mm", // WeChat Pay lives inside WeChat.
         "com.unionpay",
-        "com.google.android.apps.walletnfcrel",
         "com.google.android.apps.nbu.paisa.user",
         "com.samsung.android.spay",
         "com.paypal.android.p2pmobile",
