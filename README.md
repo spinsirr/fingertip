@@ -8,7 +8,7 @@
 
 > “Open my test app, scroll to the bottom of the settings page and tell me which options are disabled. Leave the settings unchanged.”
 
-Fingertip lets an MCP client read and interact with real Android apps. You can block individual apps on your phone. The assistant can open them, read visible labels, tap controls, scroll and enter text. No USB debugging is required.
+Fingertip lets an MCP client read and interact with real Android apps. You can block individual apps on your phone. The assistant can open allowed apps, read visible labels, tap controls, scroll and enter text. No USB debugging is required.
 
 **Android hosts the tools.** The CLI calls `/rpc` over Tailscale. MCP clients use the same tools through the Streamable HTTP adapter at `/mcp`. Both paths share phone permissions and authentication. For clients that require stdio, an [optional desktop adapter](desktop/README.md) forwards the same requests. No Mac background service is required. This beta is available from source and has not been published in the OpenAI Plugin Directory.
 
