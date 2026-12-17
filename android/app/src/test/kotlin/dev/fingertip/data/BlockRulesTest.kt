@@ -39,19 +39,19 @@ class BlockRulesTest {
     }
 
     @Test
-    fun noAppHasAccessByDefault() {
+    fun ordinaryAppsHaveAccessByDefaultAndProtectedAppsStayBlocked() {
         val none = BlockChoices()
         assertTrue(BlockRules.isBlocked(alipay, "支付宝", none))
         assertTrue(BlockRules.isBlocked("com.tencent.mm", "微信", none))
         assertTrue(BlockRules.isBlocked("com.example.mobile", "中国银行", none))
         assertTrue(BlockRules.isBlocked("com.bankcomm.Bankcomm", "交通银行", none))
         assertTrue(BlockRules.isBlocked("com.example.app", "Ally Bank", none))
-        assertTrue(BlockRules.isBlocked(edge, "Edge", none))
-        assertTrue(BlockRules.isBlocked("com.xingin.xhs", "小红书", none))
+        assertFalse(BlockRules.isBlocked(edge, "Edge", none))
+        assertFalse(BlockRules.isBlocked("com.xingin.xhs", "小红书", none))
     }
 
     @Test
-    fun onlyExplicitGrantsForUnprotectedAppsWork() {
+    fun explicitBlocksAndProtectedAppsOverrideAccess() {
         val choices = BlockChoices().with(alipay, blocked = false).with(edge, blocked = true)
         assertTrue(BlockRules.isBlocked(alipay, "支付宝", choices))
         assertTrue(BlockRules.isBlocked(edge, "Edge", choices))
@@ -61,6 +61,5 @@ class BlockRulesTest {
         }
         val changedBack = choices.with(alipay, blocked = true)
         assertTrue(BlockRules.isBlocked(alipay, "支付宝", changedBack))
-        assertFalse(alipay in changedBack.allowed)
     }
 }

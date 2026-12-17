@@ -1,6 +1,6 @@
 # Fingertip privacy notice
 
-Fingertip lets an AI agent on an authorized computer read and use apps you choose on your Android phone. Allow only apps whose screen content you can share with the agent. Keep work data, health information, identity documents, passwords, verification codes and payments private. Filters can miss content.
+Fingertip lets an AI agent on an authorized computer read and use apps on your Android phone. Fingertip allows access to all ordinary apps by default, including apps you install later. Protected apps and apps you already blocked stay blocked. Before connecting, open **App access** and turn off access to apps you want to keep private. Keep work data, health information, identity documents, passwords, verification codes and payments private. Filters can miss content.
 
 ## What your agent can see and do
 
@@ -8,11 +8,11 @@ Fingertip lets an AI agent on an authorized computer read and use apps you choos
 | --- | --- |
 | Accessibility on, phone locked | Time, battery level when available, screen dimensions, rotation and lock state |
 | Lock screen notifications on | Also visible notification previews that Fingertip can match to allowed apps |
-| An app enabled in App access | Its name, screen text, controls and positions. The agent can open it, tap, scroll and enter text while unlocked. |
+| An allowed app | Its name, screen text, controls and positions. The agent can open it, tap, scroll and enter text while unlocked. |
 | Allow once for an image | A screenshot of the active app window on Android 14 or later |
 | Pause or turn off Accessibility | No new screen reads or actions. An authorized computer may still have device and connection information. |
 
-App access starts off. The same grants apply to each client that you authorize. Fingertip uses Android Accessibility for screen content and actions. It checks for sensitive fields and text, omits editable values and stops on suspected sensitive screens. Recognized actions such as sending, deleting and submitting need your approval on the phone. Only approve actions you understand. An app can give a control a misleading label or change what it does.
+Each client you authorize uses the same app settings. Fingertip uses Android Accessibility for screen content and actions. It checks for sensitive fields and text, omits editable values and stops on suspected sensitive screens. Recognized actions such as sending, deleting and submitting need your approval on the phone. Only approve actions you understand. An app can give a control a misleading label or change what it does.
 
 ## Where data goes
 
@@ -28,7 +28,7 @@ Paired computers can renew one-hour tokens while paired access is on. Anyone wit
 
 | Location | Data and retention |
 | --- | --- |
-| Phone | App grants and notification preference until you revoke them. Activity includes time, action type, app, agent and outcome. Old entries are pruned after seven days at startup and when new actions arrive. The history does not save input text, screen text or screenshots. |
+| Phone | App access settings and notification preference until you change them. Activity includes time, action type, app, agent and outcome. Old entries are pruned after seven days at startup and when new actions arrive. The history does not save input text, screen text or screenshots. |
 | Paired phone | The Android Keystore holds the phone signing key. App-private storage holds each paired computer’s name, Tailscale IPv4 and public key until revocation or replacement. |
 | Paired computer | The local file `~/.fingertip/paired-phone.json` stores one phone name, IP, device ID if discovered, both public keys and the computer’s unencrypted private key. POSIX permissions restrict the file to its owner. Keep it private. Pairing another phone replaces this file. |
 | Manual access | The CLI or stdio adapter reads the phone IP and token from its environment without saving them. Your MCP client may store credentials and results. |

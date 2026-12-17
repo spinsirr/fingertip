@@ -2,7 +2,7 @@
   "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
   "name": "fingertip",
   "version": "0.4.0",
-  "description": "Read and operate selected Android apps from a trusted computer.",
+  "description": "Read and operate allowed Android apps from a trusted computer.",
   "author": { "name": "spinsirr", "url": "https://github.com/spinsirr" },
   "homepage": "https://github.com/spinsirr/fingertip",
   "repository": "https://github.com/spinsirr/fingertip",
@@ -12,11 +12,11 @@
     "com.openai": {
       "interface": {
         "displayName": "Fingertip",
-        "shortDescription": "Use selected Android apps",
-        "longDescription": "Check a screen, navigate a test app or enter text on your Android phone. Choose which apps to share on the phone. While locked, only a status summary and optional visible notification previews from allowed apps are available. Screenshots require Android 14 or later and approval on the phone. Screen data may reach your AI provider. Pair in a local terminal with a six-digit code. Requires Node.js 20.19+, Android 11+ with Fingertip Accessibility enabled and Tailscale on both devices. Install the Tailscale CLI for automatic discovery.",
+        "shortDescription": "Use allowed Android apps",
+        "longDescription": "Check a screen, navigate a test app or enter text on your Android phone. Fingertip allows ordinary apps by default, including new ones. Block sensitive apps on the phone before connecting. While locked, only a status summary and optional visible notification previews from allowed apps are available. Screenshots require Android 14 or later and approval on the phone. Screen data may reach your AI provider. Pair in a local terminal with a six-digit code. Requires Node.js 20.19+, Android 11+ with Fingertip Accessibility enabled and Tailscale on both devices. Install the Tailscale CLI for automatic discovery.",
         "developerName": "spinsirr",
         "category": "Productivity",
-        "capabilities": ["Read approved screens", "Navigate Android apps", "Enter text"],
+        "capabilities": ["Read allowed apps", "Navigate Android apps", "Enter text"],
         "websiteURL": "https://github.com/spinsirr/fingertip",
         "supportURL": "https://github.com/spinsirr/fingertip/issues",
         "privacyPolicyURL": "https://github.com/spinsirr/fingertip/blob/main/PRIVACY.md",

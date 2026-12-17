@@ -17,6 +17,20 @@ import java.util.concurrent.TimeUnit
 @Config(sdk = [36], application = Application::class)
 class BlockedAppsTest {
     @Test
+    fun upgradingKeepsExplicitBlocksAndAllowsNewApps() {
+        val context = ApplicationProvider.getApplicationContext<Application>()
+        val prefs = context.getSharedPreferences("blocked_apps", Context.MODE_PRIVATE)
+        prefs.edit().putStringSet("blocked", setOf("example.private"))
+            .putStringSet("grants_v2", setOf("example.notes")).apply()
+        BlockedApps.init(context)
+        assertTrue(BlockedApps.isBlocked("example.private"))
+        assertFalse(BlockedApps.isBlocked("example.notes"))
+        assertFalse(BlockedApps.isBlocked("example.new"))
+        assertTrue(BlockedApps.isBlocked("com.android.settings"))
+        assertFalse(BlockedApps.choices.value.lockNotifications)
+    }
+
+    @Test
     fun rulesTakeEffectBeforeDiskWritesAndReloadInOrder() = runBlocking {
         val context = ApplicationProvider.getApplicationContext<Application>()
         val prefs = context.getSharedPreferences("blocked_apps", Context.MODE_PRIVATE)
@@ -46,7 +60,12 @@ class BlockedAppsTest {
         assertFalse(BlockedApps.isBlocked(app))
         BlockedApps.revokeAll()
         prefs.commitAsync {}.join()
+        BlockedApps.init(context)
         assertTrue(BlockedApps.isBlocked(app))
         assertFalse(BlockedApps.choices.value.lockNotifications)
+        BlockedApps.setBlocked(app, false)
+        assertFalse(BlockedApps.isBlocked(app))
+        assertTrue(BlockedApps.isBlocked("example.other"))
+        prefs.commitAsync {}.join()
     }
 }

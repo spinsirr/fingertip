@@ -1,6 +1,6 @@
 # Fingertip
 
-Fingertip lets a desktop assistant use the Android apps that the owner selects.
+Fingertip lets a desktop assistant use Android apps. The owner can block individual apps. Protected apps always stay blocked.
 
 ## Development
 
@@ -11,4 +11,4 @@ Fingertip lets a desktop assistant use the Android apps that the owner selects.
 
 ## Pairing
 
-The owner enters the pairing code in a private terminal. Keep codes and tokens out of chat and logs.
+The owner enters the pairing code in the native Mac dialog or a private terminal. Keep codes and tokens out of chat and logs.

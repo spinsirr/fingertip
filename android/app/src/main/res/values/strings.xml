@@ -10,7 +10,7 @@
     <string name="close">Close</string>
 
     <string name="setup_title">Set up Fingertip</string>
-    <string name="setup_intro">Connect your phone and computer over Tailscale. Choose which apps to share before enabling Direct MCP.</string>
+    <string name="setup_intro">Connect your phone and computer over Tailscale. App access starts on for all ordinary apps.</string>
     <string name="step_tailscale_title">Connect Tailscale</string>
     <string name="step_tailscale_done">Tailscale is on</string>
     <string name="step_tailscale_missing">Install Tailscale. Join the same tailnet as your computer.</string>
@@ -18,7 +18,7 @@
     <string name="step_tailscale_on">Use the same tailnet as your computer.</string>
     <string name="get">Get</string>
     <string name="step_access_title">Allow screen control</string>
-    <string name="step_access_subtitle">Turn on Fingertip in Accessibility. Then choose apps in App access.</string>
+    <string name="step_access_subtitle">Turn on Fingertip in Accessibility. Before connecting, turn off sensitive apps in App access.</string>
     <string name="step_access_restricted">Switch gray? Open App info, tap ⋮, then Allow restricted settings.</string>
     <string name="app_info">App info</string>
     <string name="step_access_done">Screen control on</string>

@@ -9,7 +9,7 @@
     <string name="close">关闭</string>
 
     <string name="setup_title">设置 Fingertip</string>
-    <string name="setup_intro">通过 Tailscale 连接手机和电脑。开启 Direct MCP 前，先选择允许电脑访问的应用。</string>
+    <string name="setup_intro">通过 Tailscale 连接手机和电脑。默认允许访问所有普通应用。</string>
     <string name="step_tailscale_title">连接 Tailscale</string>
     <string name="step_tailscale_done">Tailscale 已连接</string>
     <string name="step_tailscale_missing">安装 Tailscale，加入电脑所在的 Tailscale 网络。</string>
@@ -17,7 +17,7 @@
     <string name="step_tailscale_on">请确保手机和电脑使用同一个 Tailscale 网络。</string>
     <string name="get">安装</string>
     <string name="step_access_title">允许控制屏幕</string>
-    <string name="step_access_subtitle">在「无障碍」中开启 Fingertip，然后在「应用访问权限」中选择应用。</string>
+    <string name="step_access_subtitle">在「无障碍」中开启 Fingertip。连接前，请在「应用访问权限」中关闭对敏感应用的访问。</string>
     <string name="step_access_restricted">开关是灰色的？打开「应用信息」，点按 ⋮，然后选择「允许受限设置」。</string>
     <string name="app_info">应用信息</string>
     <string name="step_access_done">屏幕控制已开启</string>

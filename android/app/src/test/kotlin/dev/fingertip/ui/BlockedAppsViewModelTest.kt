@@ -52,7 +52,9 @@ class BlockedAppsViewModelTest {
                 assertEquals(1, rows.count { it.packageName == pkg })
                 return rows.single { it.packageName == pkg }
             }
-            val icon = section(true).icon
+            val icon = section(false).icon
+            model.setBlocked(pkg, true)
+            assertSame(icon, section(true).icon)
             model.setBlocked(pkg, false)
             assertSame(icon, section(false).icon)
         } finally {
