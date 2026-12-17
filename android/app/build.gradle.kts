@@ -10,7 +10,7 @@ android {
     testOptions { unitTests.isIncludeAndroidResources = true }
 
     defaultConfig {
-        applicationId = "dev.fingertip.localtest"
+        applicationId = "dev.fingertip"
         minSdk = 30
         targetSdk = 37
         versionCode = 3
