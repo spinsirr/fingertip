@@ -25,7 +25,6 @@ import android.os.Bundle
 import android.os.SystemClock
 import android.util.Base64
 import android.view.Display
-import android.view.ViewConfiguration
 import android.view.WindowManager
 import android.view.accessibility.AccessibilityEvent
 import android.view.accessibility.AccessibilityNodeInfo
@@ -144,8 +143,7 @@ class CommandRunner(private val service: AccessibilityService) {
             val x2 = args.int("x2")
             val y2 = args.int("y2")
             val duration = args.optInt("ms", SCROLL_SWIPE_MS.toInt()).toLong()
-            if (ownerReview() || duration >= ViewConfiguration.getLongPressTimeout() ||
-                !ScreenPrivacy.directSwipe(tree, x1, y1, x2, y2, ViewConfiguration.get(service).scaledTouchSlop)) {
+            if (ownerReview() || ScreenPrivacy.confirmAt(tree, x1, y1, ::resourceName)) {
                 confirm(service.getString(R.string.review_swipe, x1, y1, x2, y2))
             }
             gesture(Path().apply {
@@ -512,10 +510,7 @@ class CommandRunner(private val service: AccessibilityService) {
 
     private fun ownerReview(): Boolean = BlockRules.requiresOwnerReview(header().packageName ?: sensitive())
 
-    private fun riskyResource(target: UiNode): Boolean {
-        val name = node(target.id).viewIdResourceName?.substringAfterLast('/') ?: return false
-        return ScreenPrivacy.confirmTap(name, long = false, gesture = false)
-    }
+    private fun resourceName(target: UiNode) = node(target.id).viewIdResourceName?.substringAfterLast('/')
 
     private suspend fun tap(args: JSONObject): JSONObject {
         val long = args.optBoolean("long", false)
@@ -529,9 +524,7 @@ class CommandRunner(private val service: AccessibilityService) {
         if (hasPoint) {
             val x = args.int("x")
             val y = args.int("y")
-            val target = ScreenPrivacy.directTap(tree, x, y)
-            if (ownerReview() || long || ms >= ViewConfiguration.getLongPressTimeout() ||
-                target == null || riskyResource(target)) {
+            if (ownerReview() || ScreenPrivacy.confirmAt(tree, x, y, ::resourceName)) {
                 confirm(service.getString(review, "($x, $y)"))
             }
             tapAt(x, y, ms)
@@ -553,8 +546,9 @@ class CommandRunner(private val service: AccessibilityService) {
             header().packageName == service.packageName &&
             listOf(R.string.home, R.string.open_activity, R.string.menu_blocked_apps, R.string.settings,
                 R.string.keep_connected, R.string.about_fingertip).any { service.getString(it) == label }
-        if ((ownerReview() && !navigation) || ScreenPrivacy.confirmTap(label, long, actionNode == null) ||
-            (actionNode != null && riskyResource(actionNode))) {
+        val resource = resourceName(actionNode ?: target.matched)
+        if ((ownerReview() && !navigation) || ScreenPrivacy.confirmTap(label, tree) ||
+            (resource != null && ScreenPrivacy.confirmTap(resource, tree))) {
             confirm(service.getString(review, label.ifBlank { "item #${target.matched.id}" }.take(120)))
         }
         val info = node((actionNode ?: target.matched).id)
