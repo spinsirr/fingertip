@@ -9,6 +9,8 @@ import android.graphics.Path
 import android.os.Looper
 import android.app.KeyguardManager
 import android.text.InputType
+import android.view.RoundedCorner
+import android.view.WindowInsets
 import android.view.WindowManager.LayoutParams
 import android.view.accessibility.AccessibilityNodeInfo
 import android.view.inspector.WindowInspector
@@ -44,6 +46,24 @@ import org.robolectric.annotation.GraphicsMode
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [36], application = Application::class)
 class PhonePrivacyTest {
+    @GraphicsMode(GraphicsMode.Mode.NATIVE)
+    @Config(qualifiers = "xxhdpi")
+    @Test
+    fun glowStaysInsideTheRoundedScreen() {
+        val service = Robolectric.buildService(AgentService::class.java).create().get()
+        val view = EdgeGlowView(service)
+        val bitmap = Bitmap.createBitmap(480, 960, Bitmap.Config.ARGB_8888)
+        view.layout(0, 0, bitmap.width, bitmap.height)
+        val corner = RoundedCorner(RoundedCorner.POSITION_TOP_LEFT, 156, 156, 156)
+        view.onApplyWindowInsets(WindowInsets.Builder().setRoundedCorner(corner.position, corner).build())
+        view.draw(Canvas(bitmap))
+        // The diagonal crosses the screen edge at 156 * (1 - 1 / sqrt(2)).
+        assertTrue(Color.alpha(bitmap.getPixel(47, 47)) > 128)
+        assertTrue(Color.alpha(bitmap.getPixel(44, 44)) < 128)
+        assertTrue(Color.alpha(bitmap.getPixel(51, 51)) < 128)
+        assertTrue(Color.alpha(bitmap.getPixel(240, 2)) > 128)
+    }
+
     @GraphicsMode(GraphicsMode.Mode.NATIVE)
     @Test
     fun tapAndSwipeOnlyMarkTheActiveGesture() {

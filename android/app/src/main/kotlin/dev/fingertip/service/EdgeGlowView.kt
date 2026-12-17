@@ -16,13 +16,13 @@ import android.view.View
 import android.view.WindowInsets
 import android.view.animation.LinearInterpolator
 import androidx.core.animation.doOnEnd
+import androidx.core.graphics.withClip
 
 internal class EdgeGlowView(context: Context) : View(context) {
     private val edge = Path()
     private val dp = resources.displayMetrics.density
     private val glow = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         style = Paint.Style.STROKE
-        // Half of the stroke is outside the screen.
         strokeWidth = 3f * dp
     }
     private val marker = Paint(Paint.ANTI_ALIAS_FLAG)
@@ -119,7 +119,8 @@ internal class EdgeGlowView(context: Context) : View(context) {
     }
 
     override fun onDraw(canvas: Canvas) {
-        canvas.drawPath(edge, glow)
+        // The display clips the outer half of straight strokes but leaves it visible at corners.
+        canvas.withClip(edge) { drawPath(edge, glow) }
         if (!motion.isRunning || awaitingApproval) return
         val elapsed = motion.animatedFraction * motion.duration
         val opacity = ((motion.duration - elapsed) / (motion.duration - travelMs)).coerceIn(0f, 1f)
