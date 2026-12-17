@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="keep_connected">Keep connected</string>
+    <string name="connection_intro">Connect Tailscale and turn on Accessibility to control this phone. The other settings are optional.</string>
+    <string name="connection_optional">Optional background settings</string>
+    <string name="connection_done">Done</string>
+    <string name="connection_check">Check</string>
+    <string name="connection_get">Install</string>
+    <string name="connection_settings">Settings ›</string>
+    <string name="connection_manual">Check ›</string>
+    <string name="connection_enabled">On</string>
+    <string name="connection_needed">Check this setting</string>
+    <string name="connection_install">Install Tailscale</string>
+    <string name="connection_off">Connect Tailscale</string>
+    <string name="connection_on">Connected</string>
+    <string name="connection_access">Accessibility</string>
+    <string name="connection_autostart">Background autostart</string>
+    <string name="connection_autostart_hint">Turn on %1$s in the list.</string>
+    <string name="connection_battery">Unrestricted battery use</string>
+    <string name="connection_battery_xiaomi">Choose No restrictions.</string>
+    <string name="connection_battery_android">Open Battery and allow background use.</string>
+    <string name="connection_windows">Open windows in the background</string>
+    <string name="connection_windows_hint">Allow this under Other permissions.</string>
+    <string name="connection_why">Why these settings?</string>
+    <string name="connection_why_android">Tailscale connects your phone to your computer. Accessibility lets Fingertip read and control the apps you allow.\n\nIf the connection drops when the screen turns off, allow both apps to run in the background. This can use more battery.</string>
+    <string name="connection_why_xiaomi">Tailscale connects your phone to your computer. Accessibility lets Fingertip read and control the apps you allow.\n\nIf the connection drops, choose No restrictions for both apps. This can use more battery. Autostart helps them run after a restart.\n\nAllow background windows if Fingertip cannot open an app. Check these permissions in Settings.</string>
+</resources>

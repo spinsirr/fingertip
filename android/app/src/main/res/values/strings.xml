@@ -21,9 +21,6 @@
     <string name="step_access_restricted">Switch gray? Open App info, tap ⋮, then Allow restricted settings.</string>
     <string name="app_info">App info</string>
     <string name="step_access_done">Screen control on</string>
-    <string name="step_keep_title">Keep it running</string>
-    <string name="step_keep_subtitle">Autostart and battery</string>
-    <string name="step_keep_done">Runs in background</string>
     <string name="open">Open</string>
 
     <string name="connected_title">Ready for an agent</string>

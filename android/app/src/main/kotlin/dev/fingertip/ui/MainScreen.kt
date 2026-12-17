@@ -84,7 +84,8 @@ fun MainScreen(
     onOpenTailscale: () -> Unit,
     onOpenAccessibility: () -> Unit,
     onOpenAppInfo: () -> Unit,
-    onOpenKeepRunning: () -> Unit,
+    onOpenSetting: (ConnectionSetting) -> Unit,
+    onGuideSeen: () -> Unit,
     onPause: (Boolean) -> Unit,
     onActivityFilter: (ActivityFilter) -> Unit,
     onClearActivity: () -> Unit,
@@ -94,9 +95,9 @@ fun MainScreen(
     var menuOpen by rememberSaveable { mutableStateOf(false) }
     var activityOpen by rememberSaveable { mutableStateOf(false) }
     var blockedOpen by rememberSaveable { mutableStateOf(false) }
+    var guideOpen by rememberSaveable { mutableStateOf(state.showConnectionGuide) }
 
     val tailscale = state.device.tailscale
-    val ignoringBattery = state.device.ignoringBattery
     val colors = when (state.screen) {
         Screen.Setup -> SetupColors
         Screen.Connected -> ConnectedColors
@@ -110,6 +111,8 @@ fun MainScreen(
         if (state.screen == Screen.Connected || state.screen == Screen.Paused) {
             ConnectedScreens(
                 haze, palette, state, screen, onPause, onActivityFilter, onClearActivity,
+                onMenu = { menuOpen = true },
+                onGuide = { guideOpen = true },
                 onAbout = { aboutOpen = true },
             )
         } else Column(content) {
@@ -141,10 +144,10 @@ fun MainScreen(
                     }
                     StepRow(
                         palette, 3,
-                        title = stringResource(R.string.step_keep_title),
-                        subtitle = stringResource(R.string.step_keep_subtitle),
-                        done = ignoringBattery,
-                    ) { ActionButton(palette, stringResource(R.string.open), onOpenKeepRunning) }
+                        title = stringResource(R.string.keep_connected),
+                        subtitle = stringResource(R.string.connection_optional),
+                        done = state.device.ignoringBattery && state.device.tailscaleIgnoringBattery && !state.device.xiaomi,
+                    ) { ActionButton(palette, stringResource(R.string.connection_check), { guideOpen = true }) }
                 }
                 DirectMcpCard(haze, palette, state.serviceRunning)
                 Spacer(Modifier.height(8.dp))
@@ -173,11 +176,22 @@ fun MainScreen(
         AnimatedVisibility(menuOpen, enter = fadeIn(), exit = fadeOut()) {
             Menu(
                 haze, palette,
+                onGuide = { guideOpen = true },
                 onActivity = { activityOpen = true }, onBlockedApps = { blockedOpen = true }, onAbout = { aboutOpen = true }, onClose = { menuOpen = false },
             )
         }
         AnimatedVisibility(aboutOpen, enter = fadeIn(), exit = fadeOut()) {
             About(haze, palette, state.version, onClose = { aboutOpen = false })
+        }
+        AnimatedVisibility(guideOpen, enter = fadeIn(), exit = fadeOut()) {
+            GlassBackdrop(colors) { background, tint ->
+                Box(content) {
+                    KeepConnectedScreen(background, tint, state, onOpenSetting) {
+                        guideOpen = false
+                        if (state.showConnectionGuide) onGuideSeen()
+                    }
+                }
+            }
         }
     }
 }
@@ -198,6 +212,8 @@ private fun ConnectedScreens(
     onPause: (Boolean) -> Unit,
     onActivityFilter: (ActivityFilter) -> Unit,
     onClearActivity: () -> Unit,
+    onMenu: () -> Unit,
+    onGuide: () -> Unit,
     onAbout: () -> Unit,
 ) {
     val navController = rememberNavController()
@@ -221,7 +237,7 @@ private fun ConnectedScreens(
         ) {
             composable(Page.Home.name) {
                 Column(inset.fillMaxSize()) {
-                    PageTitle(palette, stringResource(R.string.app_name))
+                    TopRow(palette, onMenu)
                     Spacer(Modifier.height(14.dp))
                     ControlStatus(haze, palette, state, Modifier.weight(1f))
                     Spacer(Modifier.height(22.dp))
@@ -243,7 +259,10 @@ private fun ConnectedScreens(
                     Spacer(Modifier.height(8.dp))
                     DirectMcpCard(haze, palette, state.serviceRunning)
                     Spacer(Modifier.height(12.dp))
-                    GlassCard(haze, palette) { SettingsRow(palette, stringResource(R.string.about_fingertip), onAbout) }
+                    GlassCard(haze, palette) {
+                        SettingsRow(palette, stringResource(R.string.keep_connected), onGuide)
+                        SettingsRow(palette, stringResource(R.string.about_fingertip), onAbout)
+                    }
                 }
             }
         }
@@ -354,6 +373,7 @@ private fun TopRow(palette: Palette, onMenu: () -> Unit) {
 private fun AnimatedVisibilityScope.Menu(
     haze: HazeState,
     palette: Palette,
+    onGuide: () -> Unit,
     onActivity: () -> Unit,
     onBlockedApps: () -> Unit,
     onAbout: () -> Unit,
@@ -374,6 +394,10 @@ private fun AnimatedVisibilityScope.Menu(
                 .pointerInput(Unit) { detectTapGestures { } } // Taps on the card must not close it.
                 .padding(vertical = 6.dp),
         ) {
+            MenuItem(palette, stringResource(R.string.keep_connected)) {
+                onClose()
+                onGuide()
+            }
             MenuItem(palette, stringResource(R.string.menu_blocked_apps)) {
                 onClose()
                 onBlockedApps()

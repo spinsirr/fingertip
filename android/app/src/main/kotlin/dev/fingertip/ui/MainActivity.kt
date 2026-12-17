@@ -1,11 +1,13 @@
 package dev.fingertip.ui
 
 import android.Manifest
+import android.content.ActivityNotFoundException
 import android.content.ComponentName
 import android.content.Intent
 import android.net.Uri
 import android.os.Bundle
 import android.provider.Settings
+import android.util.Log
 import android.view.ViewTreeObserver
 import androidx.activity.ComponentActivity
 import androidx.activity.SystemBarStyle
@@ -49,8 +51,8 @@ class MainActivity : ComponentActivity() {
         setContent {
             val state = viewModel.uiState.collectAsState().value ?: return@setContent
             // The first time the phone is ready for an agent, the notification has a use the user can see.
-            LaunchedEffect(state.screen) {
-                if (state.screen == Screen.Connected && viewModel.takeNotificationAsk()) {
+            LaunchedEffect(state.screen, state.showConnectionGuide) {
+                if (!state.showConnectionGuide && state.screen == Screen.Connected && viewModel.takeNotificationAsk()) {
                     notificationAsk.launch(Manifest.permission.POST_NOTIFICATIONS)
                 }
             }
@@ -59,10 +61,9 @@ class MainActivity : ComponentActivity() {
                     state = state,
                     onOpenTailscale = ::openTailscale,
                     onOpenAccessibility = ::openAccessibility,
-                    onOpenAppInfo = {
-                        startActivity(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.fromParts("package", packageName, null)))
-                    },
-                    onOpenKeepRunning = { openKeepRunning(state.device.ignoringBattery) },
+                    onOpenAppInfo = { startActivity(appInfo(packageName)) },
+                    onOpenSetting = { openSetting(it, state.device) },
+                    onGuideSeen = viewModel::markGuideSeen,
                     onPause = viewModel::setPaused,
                     onActivityFilter = viewModel::setActivityFilter,
                     onClearActivity = viewModel::clearActivity,
@@ -110,20 +111,29 @@ class MainActivity : ComponentActivity() {
         )
     }
 
-    private fun openKeepRunning(ignoringBattery: Boolean) {
-        val appUri = Uri.fromParts("package", packageName, null)
-        val autostart = Intent().setComponent(
-            ComponentName("com.miui.securitycenter", "com.miui.permcenter.autostart.AutoStartManagementActivity"),
-        )
-        lifecycleScope.launch {
-            val hasAutostart = withContext(Dispatchers.IO) { autostart.resolveActivity(packageManager) != null }
-            val page = if (hasAutostart) autostart else Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, appUri)
-            // The user answers the battery dialog before the autostart page opens.
-            val intents = buildList {
-                add(page)
-                if (!ignoringBattery) add(Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS, appUri))
+    private fun openSetting(setting: ConnectionSetting, device: DeviceChecks) {
+        val target = if (setting == ConnectionSetting.TailscaleBattery) MainViewModel.TAILSCALE_PACKAGE else packageName
+        val intent = when (setting) {
+            ConnectionSetting.Tailscale -> return openTailscale()
+            ConnectionSetting.Accessibility -> return openAccessibility()
+            ConnectionSetting.TailscaleBattery -> {
+                if (device.tailscale == Tailscale.Missing) return openTailscale()
+                device.batteryPage(target)
             }
-            if (lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED)) startActivities(intents.toTypedArray())
+            ConnectionSetting.FingertipBattery -> device.batteryPage(target)
+            ConnectionSetting.Autostart -> Intent("miui.intent.action.OP_AUTO_START").setPackage(XIAOMI_SECURITY)
+            ConnectionSetting.BackgroundWindows -> Intent("miui.intent.action.APP_PERM_EDITOR")
+                .setPackage(XIAOMI_SECURITY)
+                .putExtra("extra_pkgname", packageName)
+        }
+        try {
+            startActivity(intent)
+        } catch (error: ActivityNotFoundException) {
+            Log.w("Fingertip", "No page for $setting. Opening App info.", error)
+            startActivity(appInfo(target))
+        } catch (error: SecurityException) {
+            Log.w("Fingertip", "Access denied for $setting. Opening App info.", error)
+            startActivity(appInfo(target))
         }
     }
 

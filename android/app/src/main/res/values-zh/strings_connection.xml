@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="keep_connected">保持连接</string>
+    <string name="connection_intro">连接 Tailscale 并开启无障碍服务后，就可以配对。其他设置可按需开启。</string>
+    <string name="connection_optional">可选的后台运行设置</string>
+    <string name="connection_done">完成</string>
+    <string name="connection_check">查看</string>
+    <string name="connection_get">安装</string>
+    <string name="connection_settings">去设置 ›</string>
+    <string name="connection_manual">手动检查 ›</string>
+    <string name="connection_enabled">已开启</string>
+    <string name="connection_needed">可设置</string>
+    <string name="connection_install">安装 Tailscale</string>
+    <string name="connection_off">连接 Tailscale</string>
+    <string name="connection_on">已连接</string>
+    <string name="connection_access">无障碍服务</string>
+    <string name="connection_autostart">后台自启动</string>
+    <string name="connection_autostart_hint">在列表中开启 %1$s</string>
+    <string name="connection_battery">电池无限制</string>
+    <string name="connection_battery_xiaomi">在省电策略中选「无限制」</string>
+    <string name="connection_battery_android">在电池设置中允许后台运行</string>
+    <string name="connection_windows">后台弹出界面</string>
+    <string name="connection_windows_hint">在其他权限中选择「允许」</string>
+    <string name="connection_why">为什么需要这些设置？</string>
+    <string name="connection_why_android">Tailscale 连接手机和电脑。Fingertip 通过无障碍服务读取和操作你允许的应用。\n\n如果锁屏后经常断线，可以允许两个应用在后台运行。这可能增加耗电量。</string>
+    <string name="connection_why_xiaomi">Tailscale 连接手机和电脑。Fingertip 通过无障碍服务读取和操作你允许的应用。\n\n如果经常断线，可以将两个应用的省电策略设为「无限制」。这可能增加耗电量。后台自启动有助于重启后恢复连接。\n\n如果 Fingertip 无法打开应用，请允许「后台弹出界面」。标有「手动检查」的权限需要你在系统设置中确认。</string>
+</resources>
