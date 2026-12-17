@@ -64,6 +64,8 @@ With the installed CLI, use `fingertip tree` to read the screen. Run `fingertip 
 
 Pause blocks screen reads and actions. Paired computers automatically renew one-hour tokens while access is on. **Stop paired access** invalidates tokens and keeps the pairing. Tap **Start paired access** and restart the client to resume. **Revoke this computer** removes trust for one computer.
 
+If the network drops during paired access, leave Fingertip in the background. Access resumes when the same Tailscale network and phone address return. You can still tap **Stop paired access** while Fingertip waits. One-hour manual access does not restart automatically.
+
 ## Upgrading from the Mac service
 
 The old localhost address, pairing codes and desktop ZIP are incompatible with this build. [Retire the old service and update your client](desktop/README.md#upgrading). Check your existing app grants before enabling Direct MCP. Android sleep and VPN routing may affect connectivity. Physical device testing is still needed.

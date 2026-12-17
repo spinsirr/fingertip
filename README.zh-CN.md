@@ -64,6 +64,8 @@ node desktop/plugin/cli.mjs release
 
 暂停后不能读取或操作屏幕。配对访问开启时，电脑能自动续期一小时令牌。**Stop paired access** 会使现有令牌失效，保留配对记录。再次使用时点 **Start paired access**，重启客户端即可。用 **Revoke this computer** 单独移除电脑。
 
+配对访问期间断网时，让 Fingertip 留在后台即可。手机恢复原来的 Tailscale 网络和地址后，Fingertip 会自动重连。等待期间，你仍可点**关闭配对访问**来取消重连。一小时的手动访问不会自动重启。
+
 ## 从旧版迁移
 
 旧版的本机地址、扫码配对和桌面插件包均不再适用。请按[迁移指南](desktop/README.md#upgrading)停用旧 Mac 服务，更新客户端连接。开启直连前，请检查已有应用授权。Android 休眠和 VPN 路由可能影响连接，仍需真机验证。
