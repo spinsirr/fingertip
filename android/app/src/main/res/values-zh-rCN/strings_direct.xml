@@ -22,6 +22,7 @@
     <string name="pair_warning">请勿在聊天中发送配对码。默认可访问普通应用（含新安装的应用）以及 Fingertip 和 Android 设置的普通页面。开启访问后，电脑还可读取锁屏摘要。</string>
     <string name="paired_start">开启配对访问</string>
     <string name="paired_on">配对访问已开启。只有你信任的电脑才能访问你允许的应用。你可以在下方撤销授权。</string>
+    <string name="paired_waiting">原来的 Tailscale 网络恢复后，Fingertip 会自动重连。</string>
     <string name="paired_stop">关闭配对访问</string>
     <string name="paired_forget">撤销这台电脑的访问权限</string>
     <string name="revoke_failed">无法保存更改。请停止访问后重试。</string>

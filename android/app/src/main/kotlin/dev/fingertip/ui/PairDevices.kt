@@ -140,15 +140,15 @@ private fun PairCode(code: String, seconds: Int, remaining: Int, palette: Palett
 }
 
 @Composable
-internal fun PairedDevices(palette: Palette, session: DirectMcp.Active?, running: Boolean) {
+internal fun PairedDevices(palette: Palette, session: DirectMcp.Active?, running: Boolean, waiting: Boolean) {
     val devices by TrustedComputers.devices.collectAsState()
     val scope = rememberCoroutineScope()
     var error by remember { mutableStateOf(false) }
     val auth = session?.auth
-    if (session == null && devices.isNotEmpty()) {
+    if (!waiting && session == null && devices.isNotEmpty()) {
         ActionButton(palette, stringResource(R.string.paired_start), { DirectMcp.start() }, enabled = running, wide = true)
     }
-    if (session == null || auth != null) {
+    if (!waiting && (session == null || auth != null)) {
         ActionButton(palette, stringResource(R.string.pair_title), {
             if (auth == null) DirectMcp.start(pair = true) else auth.open()
         }, enabled = running, wide = true, icon = R.drawable.ic_computer,

@@ -37,6 +37,7 @@ import dev.fingertip.ui.components.Palette
 @Composable
 internal fun DirectMcpCard(haze: HazeState, palette: Palette, running: Boolean) {
     val active by DirectMcp.active.collectAsState()
+    val waiting by DirectMcp.reconnecting.collectAsState()
     val failed by DirectMcp.failed.collectAsState()
     var open by remember(active) { mutableStateOf(false) }
     var address by remember { mutableStateOf("") }
@@ -45,18 +46,22 @@ internal fun DirectMcpCard(haze: HazeState, palette: Palette, running: Boolean) 
         Text(stringResource(R.string.direct_title), color = palette.text, fontSize = 17.sp)
         val status = when {
             !running -> stringResource(R.string.direct_need_service)
+            waiting -> stringResource(R.string.paired_waiting)
             failed -> stringResource(R.string.direct_failure)
             session == null -> stringResource(R.string.direct_intro)
             session.auth != null -> stringResource(R.string.paired_on)
             else -> stringResource(R.string.direct_on, session.peer)
         }
         Text(status, color = palette.muted, fontSize = 14.sp, lineHeight = 20.sp, modifier = Modifier.padding(vertical = 6.dp))
-        PairedDevices(palette, session, running)
-        if (session?.auth == null) {
+        PairedDevices(palette, session, running, waiting)
+        if (!waiting && session?.auth == null) {
             ActionButton(palette, stringResource(if (session == null) R.string.direct_setup else R.string.direct_show),
                 onClick = { open = true }, enabled = running, wide = true)
         }
-        if (session != null) ActionButton(palette, stringResource(if (session.auth == null) R.string.direct_stop else R.string.paired_stop), DirectMcp::stop, wide = true)
+        if (waiting || session != null) {
+            val label = if (waiting || session?.auth != null) R.string.paired_stop else R.string.direct_stop
+            ActionButton(palette, stringResource(label), DirectMcp::stop, wide = true)
+        }
     }
     if (open && running) {
         val shape = RoundedCornerShape(28.dp)

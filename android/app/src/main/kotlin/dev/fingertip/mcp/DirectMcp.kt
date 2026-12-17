@@ -7,10 +7,12 @@ import dev.fingertip.data.AgentState
 import dev.fingertip.data.Tailnet
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
@@ -27,6 +29,8 @@ internal object DirectMcp {
     private val requested = MutableStateFlow<Grant?>(null)
     private val current = MutableStateFlow<Active?>(null)
     val active = current.asStateFlow()
+    private val waiting = MutableStateFlow(false)
+    val reconnecting = waiting.asStateFlow()
     val failed = MutableStateFlow(false)
 
     fun start(peer: String? = null, pair: Boolean = false) {
@@ -38,6 +42,7 @@ internal object DirectMcp {
 
     fun stop() {
         requested.value = null
+        waiting.value = false
         current.value = null
         AgentState.control.disconnected()
     }
@@ -46,10 +51,9 @@ internal object DirectMcp {
         requested.collectLatest { grant ->
             if (grant == null) return@collectLatest
             fun authorized() = requested.value === grant && SystemClock.elapsedRealtime() < grant.expires
-            try {
+            suspend fun listen(network: Tailnet.Listener, openPairing: Boolean) =
                 withContext(Dispatchers.IO) {
-                    val network = Tailnet.listenerNetwork(context)
-                    val ip = network.second.hostAddress ?: throw IOException()
+                    val ip = network.address.hostAddress ?: throw IOException()
                     if (ip == grant.peer) throw IOException()
                     val token = grant.peer?.let { nonce() }
                     val keyguard = context.getSystemService(KeyguardManager::class.java)
@@ -62,10 +66,13 @@ internal object DirectMcp {
                         { authorized() && !keyguard.isKeyguardLocked },
                     )
                     ServerSocket().use { listener ->
-                        listener.bind(InetSocketAddress(network.second, 8766), 4)
-                        if (grant.pair) auth?.open()
+                        listener.bind(InetSocketAddress(network.address, 8766), 4)
+                        if (openPairing) auth?.open()
                         withContext(Dispatchers.Main.immediate) {
-                            if (authorized()) current.value = Active(grant.peer ?: "Paired computers", "http://$ip:8766/mcp", token, auth)
+                            if (authorized()) {
+                                current.value = Active(grant.peer ?: "Paired computers", "http://$ip:8766/mcp", token, auth)
+                                waiting.value = false
+                            }
                         }
                         val listenerJob = if (auth == null) null else launch(Dispatchers.Main.immediate) {
                             val trusted = TrustedComputers.devices
@@ -99,6 +106,35 @@ internal object DirectMcp {
                             }.serve()
                         } finally {
                             listenerJob?.cancel()
+                        }
+                    }
+                }
+            try {
+                var network = withContext(Dispatchers.IO) { Tailnet.listenerNetwork(context) }
+                var openPairing = grant.pair
+                while (authorized()) {
+                    try {
+                        listen(network, openPairing)
+                    } catch (e: IOException) {
+                        // A failed initial bind or a manual grant must not start a new listener.
+                        if (current.value?.auth == null || !authorized()) throw e
+                    }
+                    if (!authorized() || grant.peer != null || TrustedComputers.devices.value.isEmpty()) break
+                    // Only the owner's grant survives. Discard the pairing code, tickets and control session.
+                    openPairing = false
+                    current.value?.auth?.close()
+                    current.value = null
+                    AgentState.control.disconnected()
+                    waiting.value = true
+                    network = coroutineScope {
+                        val revoked = launch {
+                            TrustedComputers.devices.first { it.isEmpty() }
+                            if (requested.value === grant) stop()
+                        }
+                        try {
+                            withContext(Dispatchers.IO) { Tailnet.awaitListener(context, network) }
+                        } finally {
+                            revoked.cancel()
                         }
                     }
                 }

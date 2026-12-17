@@ -24,6 +24,7 @@
     <string name="pair_warning">Keep this code out of chat. Default access covers ordinary apps, including new ones, and ordinary screens in Fingertip and Android Settings. This computer can also read your lock screen summary while access is on.</string>
     <string name="paired_start">Start paired access</string>
     <string name="paired_on">Paired access is on. Only trusted computers can use your app grants. You can revoke them below.</string>
+    <string name="paired_waiting">Fingertip will reconnect when the same Tailscale network is available.</string>
     <string name="paired_stop">Stop paired access</string>
     <string name="paired_forget">Revoke this computer</string>
     <string name="revoke_failed">Could not save changes. Stop access and try again.</string>
