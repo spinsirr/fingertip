@@ -54,15 +54,16 @@ class PhonePrivacyTest {
     fun screenshotMasksEveryFieldAndRejectsUnknownBounds() {
         val image = Bitmap.createBitmap(12, 8, Bitmap.Config.ARGB_8888)
         image.eraseColor(Color.WHITE)
-        val fields = listOf(Rect(0, 0, 4, 3), Rect(2, 6, 12, 8))
-        ScreenPrivacy.maskFields(image, fields)
+        val window = Rect(5, 10, 17, 18)
+        val fields = listOf(Bounds(5, 10, 9, 13), Bounds(7, 16, 17, 18))
+        ScreenPrivacy.maskFields(image, window, fields)
         for (y in 0 until image.height) for (x in 0 until image.width) {
-            val expected = if (fields.any { it.contains(x, y) }) Color.BLACK else Color.WHITE
+            val expected = if ((x < 4 && y < 3) || (x >= 2 && y >= 6)) Color.BLACK else Color.WHITE
             assertEquals(expected, image.getPixel(x, y))
         }
-        for (invalid in listOf(Rect(), Rect(1, 1, 13, 8))) {
+        for (invalid in listOf(Bounds(5, 10, 5, 10), Bounds(6, 11, 18, 18))) {
             val error = assertThrows(CommandException::class.java) {
-                ScreenPrivacy.maskFields(image, listOf(invalid))
+                ScreenPrivacy.maskFields(image, window, listOf(invalid))
             }
             assertEquals(ErrorCode.SENSITIVE, error.code)
         }

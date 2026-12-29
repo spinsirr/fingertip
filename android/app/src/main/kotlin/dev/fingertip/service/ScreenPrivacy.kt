@@ -39,14 +39,19 @@ internal object ScreenPrivacy {
         RegexOption.IGNORE_CASE,
     )
 
-    fun maskFields(image: Bitmap, fields: List<Rect>) {
-        if (fields.isEmpty()) return
+    fun maskFields(image: Bitmap, window: Rect, fields: List<Bounds>) {
+        if (image.width != window.width() || image.height != window.height()) {
+            throw CommandException(ErrorCode.SENSITIVE, "The screenshot does not match the app window.")
+        }
         val canvas = Canvas(image)
+        canvas.translate(-window.left.toFloat(), -window.top.toFloat())
         val paint = Paint().apply { color = Color.BLACK }
-        val window = Rect(0, 0, image.width, image.height)
         for (field in fields) {
-            if (field.isEmpty || !window.contains(field)) sensitive()
-            canvas.drawRect(field, paint)
+            val rect = Rect(field.left, field.top, field.right, field.bottom)
+            if (rect.isEmpty || !window.contains(rect)) {
+                throw CommandException(ErrorCode.SENSITIVE, "The app does not report a usable field position.")
+            }
+            canvas.drawRect(rect, paint)
         }
     }
 
