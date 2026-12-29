@@ -1,5 +1,10 @@
 package dev.fingertip.service
 
+import android.graphics.Bitmap
+import android.graphics.Canvas
+import android.graphics.Color
+import android.graphics.Paint
+import android.graphics.Rect
 import android.os.Build
 import android.text.InputType
 import android.view.accessibility.AccessibilityNodeInfo
@@ -33,6 +38,17 @@ internal object ScreenPrivacy {
         """\b(ok|yes|confirm|done|continue|apply|save)\b|完成|保存|继续|确认|确定""",
         RegexOption.IGNORE_CASE,
     )
+
+    fun maskFields(image: Bitmap, fields: List<Rect>) {
+        if (fields.isEmpty()) return
+        val canvas = Canvas(image)
+        val paint = Paint().apply { color = Color.BLACK }
+        val window = Rect(0, 0, image.width, image.height)
+        for (field in fields) {
+            if (field.isEmpty || !window.contains(field)) sensitive()
+            canvas.drawRect(field, paint)
+        }
+    }
 
     fun restricted(value: CharSequence?): Boolean = restrictedText(value, locked = false)
 

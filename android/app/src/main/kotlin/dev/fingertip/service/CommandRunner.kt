@@ -255,7 +255,8 @@ class CommandRunner(private val service: AccessibilityService) {
         if (Build.VERSION.SDK_INT < 34) throw CommandException(ErrorCode.SECURE_WINDOW, "Window capture requires Android 14.")
         val id = windowId ?: sensitive()
         val nodes = tree
-        if (nodes.any { it.editable }) sensitive()
+        fun editableBounds() = infos.filter { it.isEditable }.map { Rect().also(it::getBoundsInWindow) }
+        val fields = editableBounds()
         val treeText = if (marks) UiTree.format(header(), nodes, false) else null
         val result = suspendCancellableCoroutine { cont ->
             service.takeScreenshotOfWindow(
@@ -270,16 +271,17 @@ class CommandRunner(private val service: AccessibilityService) {
         val source = result.hardwareBuffer.use { buffer ->
             requireControl()
             readTree(false)
-            if (windowId != id || nodes != tree) stale()
+            if (windowId != id || nodes != tree || fields != editableBounds()) stale()
             val hardware = Bitmap.wrapHardwareBuffer(buffer, result.colorSpace)
                 ?: throw CommandException(ErrorCode.ACTION_FAILED, "The screenshot buffer could not be read.")
             try {
-                hardware.copy(Bitmap.Config.ARGB_8888, false)
+                hardware.copy(Bitmap.Config.ARGB_8888, fields.isNotEmpty())
             } finally {
                 hardware.recycle()
             }
         }
         try {
+            ScreenPrivacy.maskFields(source, fields)
             AgentState.control.authorizeScreenshots {
                 confirm(service.getString(R.string.review_screenshot), source)
             }
