@@ -6,6 +6,7 @@ import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.graphics.Color
 import android.graphics.Path
+import android.graphics.Rect
 import android.os.Looper
 import android.app.KeyguardManager
 import android.text.InputType
@@ -35,6 +36,7 @@ import org.json.JSONObject
 import java.util.concurrent.TimeUnit
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertThrows
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -47,6 +49,26 @@ import org.robolectric.annotation.GraphicsMode
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [36], application = Application::class)
 class PhonePrivacyTest {
+    @GraphicsMode(GraphicsMode.Mode.NATIVE)
+    @Test
+    fun screenshotMasksEveryFieldAndRejectsUnknownBounds() {
+        val image = Bitmap.createBitmap(12, 8, Bitmap.Config.ARGB_8888)
+        image.eraseColor(Color.WHITE)
+        val window = Rect(5, 10, 17, 18)
+        val fields = listOf(Bounds(5, 10, 9, 13), Bounds(7, 16, 17, 18))
+        ScreenPrivacy.maskFields(image, window, fields)
+        for (y in 0 until image.height) for (x in 0 until image.width) {
+            val expected = if ((x < 4 && y < 3) || (x >= 2 && y >= 6)) Color.BLACK else Color.WHITE
+            assertEquals(expected, image.getPixel(x, y))
+        }
+        for (invalid in listOf(Bounds(5, 10, 5, 10), Bounds(6, 11, 18, 18))) {
+            val error = assertThrows(CommandException::class.java) {
+                ScreenPrivacy.maskFields(image, window, listOf(invalid))
+            }
+            assertEquals(ErrorCode.SENSITIVE, error.code)
+        }
+    }
+
     @GraphicsMode(GraphicsMode.Mode.NATIVE)
     @Config(qualifiers = "xxhdpi")
     @Test
