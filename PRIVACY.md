@@ -9,8 +9,10 @@ Fingertip lets an AI agent on an authorized computer read and use apps on your A
 | Accessibility on, phone locked | Time, battery level when available, screen dimensions, rotation and lock state |
 | Lock screen notifications on | Also visible notification previews that Fingertip can match to allowed apps |
 | An allowed app | Its name, screen text, controls and positions. The agent can open it, tap, scroll and enter text while unlocked. |
-| Allow screenshots for this session | Screenshots of the active window of any allowed app on Android 14 or later. Screens with editable fields stay hidden. |
+| Allow screenshots for this session | Screenshots of the active window of any allowed app on Android 14 or later. Fingertip blocks screenshots of sensitive screens. |
 | Pause or turn off Accessibility | No new screen reads or actions. An authorized computer may still have device and connection information. |
+
+On your phone, Fingertip covers editable fields, including empty fields, with solid black rectangles. It does this before it shows the preview, resizes the screenshot or sends it. Other parts of the screenshot may show private information.
 
 Review the first screenshot on your phone. If you approve, the same client can request later screenshots without another prompt. Approval ends when you pause control, stop access, switch controllers or end the session.
 
